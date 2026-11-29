@@ -211,9 +211,9 @@
 
       <section class="cta-panel section-pad" id="contact">
         <div class="cta-copy reveal"><p class="eyebrow"><span class="eyebrow-line"></span> الخطوة الأولى تبدأ هنا</p><h2>جاهز تخلي<br />الناس <span>تلاحظك؟</span></h2><p>قل لنا شوية عن مشروعك، وفريق بينو هيرجع لك عشان نبدأ من المكان الصح.</p><a class="email-link" href="mailto:sayed.mohsenpp@gmail.com">sayed.mohsenpp@gmail.com <span aria-hidden="true">↗</span></a></div>
-        <form class="contact-form reveal" id="contact-form">
+        <form class="contact-form reveal" id="contact-form" novalidate>
           <label for="name">اسمك</label><input id="name" name="name" autocomplete="name" placeholder="الاسم اللي نندهلك بيه" required />
-          <label for="email">بريدك الإلكتروني</label><input id="email" name="email" type="email" autocomplete="email" placeholder="name@company.com" required />
+          <label for="email">بريدك الإلكتروني</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="name@company.com" required />
           <label for="market">السوق اللي تستهدفه</label><select id="market" name="market" required><option value="" disabled selected>اختر السوق</option><option>مصر</option><option>الإمارات</option><option>السعودية</option><option>أكثر من سوق</option></select>
           <label for="need">كيف نقدر نساعدك؟</label><textarea id="need" name="need" rows="3" placeholder="عرفنا بمشروعك وهدفك القادم" required></textarea>
           <button class="button button-dark form-submit" type="submit">أرسل طلبك <span aria-hidden="true">↗</span></button>
