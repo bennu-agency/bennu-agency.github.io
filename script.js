@@ -47,30 +47,84 @@ heroVisual.addEventListener('pointerleave', () => {
 const contactForm = document.querySelector('#contact-form');
 const contactNote = document.querySelector('#form-note');
 const contactSubmit = contactForm.querySelector('button[type="submit"]');
+const contactName = document.querySelector('#name');
+const contactEmail = document.querySelector('#email');
+const contactMarket = document.querySelector('#market');
+const contactNeed = document.querySelector('#need');
+
+const CONTACT_ENDPOINT = 'https://formsubmit.co/ajax/ab802e5b789588ef1e24e1f9cb326121';
+const CONTACT_EMAIL = 'sayed.mohsenpp@gmail.com';
+const CONTACT_NOTE_DEFAULT = 'بياناتك تُرسل مباشرة لفريق بينو عبر اتصال آمن.';
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function setContactNote(message, state) {
+  contactNote.className = state ? 'form-note ' + state : 'form-note';
+  contactNote.textContent = message;
+}
+
+function focusInvalidField(field, message) {
+  field.setAttribute('aria-invalid', 'true');
+  field.focus();
+  setContactNote(message, 'is-error');
+}
+
+function showContactFallback() {
+  setContactNote('تعذر إرسال الطلب الآن. ابعتلنا على الإيميل ده وهنرد عليك فورًا:', 'is-error');
+  const link = document.createElement('a');
+  link.href = 'mailto:' + CONTACT_EMAIL;
+  link.textContent = CONTACT_EMAIL;
+  contactNote.append(' ', link);
+}
+
+[contactName, contactEmail, contactMarket, contactNeed].forEach((field) => {
+  field.addEventListener('input', () => {
+    field.removeAttribute('aria-invalid');
+    if (contactNote.classList.contains('is-error')) setContactNote(CONTACT_NOTE_DEFAULT);
+  });
+});
 
 contactForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!contactForm.reportValidity()) return;
 
-  const values = Object.fromEntries(new FormData(contactForm));
+  const raw = Object.fromEntries(new FormData(contactForm));
+  const values = {
+    name: String(raw.name || '').trim(),
+    email: String(raw.email || '').replace(/\s+/g, ''),
+    market: String(raw.market || '').trim(),
+    need: String(raw.need || '').trim(),
+  };
+
+  if (values.name.length < 2) return focusInvalidField(contactName, 'اكتب اسمك الأول.');
+  if (!values.email) return focusInvalidField(contactEmail, 'اكتب بريدك الإلكتروني.');
+  if (!EMAIL_PATTERN.test(values.email)) return focusInvalidField(contactEmail, 'البريد الإلكتروني مش مظبوط. اكتبه بالشكل ده: name@company.com');
+  if (!values.market) return focusInvalidField(contactMarket, 'اختار السوق اللي تستهدفه.');
+  if (values.need.length < 5) return focusInvalidField(contactNeed, 'اكتب سطرين عن مشروعك عشان نقدر نساعدك.');
+
   contactSubmit.disabled = true;
-  contactNote.className = 'form-note';
-  contactNote.textContent = 'جارٍ إرسال طلبك إلى فريق بينو...';
+  setContactNote('جارٍ إرسال طلبك إلى فريق بينو...');
 
   try {
-    const response = await fetch('/api/contact', {
+    const response = await fetch(CONTACT_ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(values),
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        name: values.name,
+        email: values.email,
+        market: values.market,
+        need: values.need,
+        _replyto: values.email,
+        _subject: 'طلب جديد من موقع بينو - ' + values.name,
+        _template: 'table',
+        _captcha: 'false',
+      }),
     });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'تعذر إرسال الطلب الآن. حاول مرة أخرى.');
+    if (!response.ok || String(result.success) !== 'true') throw new Error('submit failed');
     contactForm.reset();
-    contactNote.className = 'form-note is-success';
-    contactNote.textContent = 'وصل طلبك بنجاح. فريق بينو هيتواصل معك قريبًا.';
+    contactForm.querySelectorAll('[aria-invalid]').forEach((field) => field.removeAttribute('aria-invalid'));
+    setContactNote('وصل طلبك بنجاح. فريق بينو هيتواصل معك قريبًا.', 'is-success');
   } catch (error) {
-    contactNote.className = 'form-note is-error';
-    contactNote.textContent = error.message || 'تعذر الاتصال بالخادم. حاول مرة أخرى بعد قليل.';
+    showContactFallback();
   } finally {
     contactSubmit.disabled = false;
   }
@@ -129,7 +183,7 @@ async function sendChatMessage(rawMessage) {
     chatMessages.scrollTop = chatMessages.scrollHeight;
   } catch (error) {
     pendingMessage.remove();
-    addChatMessage('assistant', error.message || 'تعذر الاتصال بمساعد بينو. حاول مرة أخرى.', true);
+    addChatMessage('assistant', 'مساعد بينو المباشر مش متاح على الموقع دلوقتي. ابعتلنا من الفورم أو على sayed.mohsenpp@gmail.com وهنرد عليك بسرعة.', true);
   } finally {
     chatSubmit.disabled = false;
     chatInput.focus();
