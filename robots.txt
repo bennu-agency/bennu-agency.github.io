@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://bennu-agency.com/sitemap.xml
+Sitemap: https://bennu-agency.github.io/sitemap.xml
