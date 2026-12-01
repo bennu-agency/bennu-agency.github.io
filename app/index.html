@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"/><title>BENNU</title>
+<style>@font-face{font-family:'Alexandria_400Regular';src:url(https://fonts.gstatic.com/s/alexandria/v6/UMBCrPdDqW66y0Y2usFeQCH18mulUxBvI9r7TqbH.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Alexandria_700Bold';src:url(https://fonts.gstatic.com/s/alexandria/v6/UMBCrPdDqW66y0Y2usFeQCH18mulUxBvI9ocSabH.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Alexandria_900Black';src:url(https://fonts.gstatic.com/s/alexandria/v6/UMBCrPdDqW66y0Y2usFeQCH18mulUxBvI9pSSabH.ttf) format('truetype');font-display:swap}
+html,body{height:100%;margin:0}body{overflow:hidden}#root{display:flex;height:100%;flex:1}</style></head>
+<body><div id="root"></div>
+<script>
+(async()=>{var t='';for(var i=1;i<=3;i++){t+=await (await fetch('app.part'+i+'.txt')).text();}
+var s=document.createElement('script');s.src=URL.createObjectURL(new Blob([t],{type:'text/javascript'}));document.body.appendChild(s);})();
+</script></body></html>
