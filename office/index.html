@@ -289,7 +289,9 @@ const STR = {
     integrations:'التطبيقات', not_connected:'مش متصل', connected:'متصل',
     add:'إضافة', save_changes:'حفظ التعديلات', new_person:'عضو جديد', new_dept:'قسم جديد',
     new_project:'مشروع جديد', person_saved:'تم حفظ العضو', confirm_handoff:'تم التحويل',
-    source_local:'بيانات محلية', last_seen:'آخر ظهور'
+    source_local:'بيانات محلية', last_seen:'آخر ظهور',
+    load_real:'تحميل بيانات شغل BENNU الحقيقية', add_demo:'إضافة بيانات تجريبية',
+    confirm_load_real:'هيستبدل اللي موجود ببيانات الشغل الحقيقية. تمام؟', demo_added:'اتضافت بيانات تجريبية'
   },
   en: {
     dir:'ltr', app_title:'Virtual Office', app_sub:'BENNU — agency workspace',
@@ -350,7 +352,9 @@ const STR = {
     integrations:'Apps', not_connected:'Not connected', connected:'Connected',
     add:'Add', save_changes:'Save changes', new_person:'New person', new_dept:'New department',
     new_project:'New project', person_saved:'Person saved', confirm_handoff:'Handed over',
-    source_local:'Local data', last_seen:'Last seen'
+    source_local:'Local data', last_seen:'Last seen',
+    load_real:'Load BENNU real work data', add_demo:'Add sample (demo) data',
+    confirm_load_real:'This replaces what is here with the real work data. Continue?', demo_added:'Sample data added'
   }
 };
 let LANG = 'ar';
@@ -405,7 +409,7 @@ const store = {
 };
 
 /* ---------------- default state + demo data ---------------- */
-function defaultState() {
+function demoState() {
   const now = Date.now();
   const depts = [
     { id: 'dep-mgmt', name_ar: 'الإدارة', name_en: 'Management', color: '#FF6A00' },
@@ -454,7 +458,74 @@ function defaultState() {
   };
 }
 
+
+/* ---------------- BENNU real data (from /memory + tonight's work) ---------------- */
+function realState() {
+  const now = Date.now();
+  const depts = [
+    { id: 'dep-mgmt', name_ar: 'الإدارة', name_en: 'Management', color: '#FF6A00' },
+    { id: 'dep-ops', name_ar: 'العمليات', name_en: 'Operations', color: '#2B6CB0' },
+    { id: 'dep-prod', name_ar: 'الإنتاج والتسليم', name_en: 'Production & Delivery', color: '#7C3AED' },
+    { id: 'dep-sales', name_ar: 'التسويق والمبيعات', name_en: 'Marketing & Sales', color: '#1F9D55' },
+    { id: 'dep-cs', name_ar: 'خدمة العملاء', name_en: 'Customer Service', color: '#D98A00' }
+  ];
+  const people = [
+    { id: 'per-owner', name: 'Sayed Mohsen', name_en: 'Sayed Mohsen', title_ar: 'المالك', title_en: 'Owner', deptId: 'dep-mgmt', type: 'owner', availability: 'available', scope: 'all', isDemo: false,
+      responsibilities_ar: 'إدارة الوكالة، المبيعات، المراجعة النهائية للتسليم، ومتابعة بحث العمل.', responsibilities_en: 'Runs the agency, sales, final delivery review and the job search.', updatedAt: now },
+    { id: 'per-bino', name: 'Bino', name_en: 'Bino', title_ar: 'مساعد AI (مش موظف بحساب)', title_en: 'AI assistant (not an employee with an account)', deptId: 'dep-prod', type: 'ai', availability: 'available', scope: 'all', isDemo: false,
+      responsibilities_ar: 'إنتاج المحتوى والنشر، الموقع والـSEO، متابعة التقديمات، وتجهيز التسليمات.', responsibilities_en: 'Content production and publishing, site and SEO, application follow-up, delivery prep.', updatedAt: now }
+  ];
+  const projects = [
+    { id: 'prj-ar', name_ar: 'محتوى يوتيوب — عربي', name_en: 'YouTube content — Arabic', client: 'BENNU', color: '#FF6A00', isDemo: false },
+    { id: 'prj-en', name_ar: 'محتوى يوتيوب — إنجليزي (ClipVault)', name_en: 'YouTube content — English (ClipVault)', client: 'BENNU', color: '#7C3AED', isDemo: false },
+    { id: 'prj-tiktok', name_ar: 'تيك توك @bennu.eg', name_en: 'TikTok @bennu.eg', client: 'BENNU', color: '#2B6CB0', isDemo: false },
+    { id: 'prj-lulua', name_ar: 'موقع اللؤلؤة — تبوك', name_en: 'Al-Lulua — Tabuk site', client: 'Al-Lulua', color: '#0E7490', isDemo: false },
+    { id: 'prj-clients', name_ar: 'جذب عملاء BENNU', name_en: 'BENNU client acquisition', client: 'BENNU', color: '#1F9D55', isDemo: false },
+    { id: 'prj-app', name_ar: 'تطبيق BENNU', name_en: 'BENNU ad-ordering app', client: 'BENNU', color: '#D98A00', isDemo: false },
+    { id: 'prj-seo', name_ar: 'SEO موقع BENNU', name_en: 'BENNU site SEO', client: 'BENNU', color: '#9333EA', isDemo: false },
+    { id: 'prj-jobs', name_ar: 'بحث عمل — السعودية', name_en: 'Job search — Saudi', client: 'Sayed', color: '#B45309', isDemo: false }
+  ];
+  const T = (o) => Object.assign({ isDemo: false, handoffs: [], createdAt: now, updatedAt: now, priority: 'normal', needsDecision: false, due: '' }, o);
+  const tasks = [
+    T({ id: 'tsk-stream', title_ar: 'مقابلة فيديو — Stream', title_en: 'Video interview — Stream', projectId: 'prj-jobs', ownerId: 'per-owner', deptId: 'dep-mgmt', due: '2026-12-10', status: 'new', priority: 'high',
+      output_ar: 'حضور المقابلة والاستعداد ليها', output_en: 'Attend prepared', notes_ar: 'الموعد من ملخص شغل الليلة (الخميس ١٠ ديسمبر ٤:٣٠ م القاهرة). مش موجود في الكاليندر — يتأكد قبل الميعاد.', notes_en: 'From tonight work summary; not found in the calendar, confirm before the slot.' }),
+    T({ id: 'tsk-reachware', title_ar: 'مقابلة HR — Reachware (Account Manager)', title_en: 'HR interview — Reachware (Account Manager)', projectId: 'prj-jobs', ownerId: 'per-owner', deptId: 'dep-mgmt', due: '2026-12-14', status: 'new', priority: 'high',
+      output_ar: 'استعداد + حضور على Teams', output_en: 'Prep and attend on Teams', notes_ar: 'الإثنين ١٤ ديسمبر ٢:٠٠ م القاهرة، ٣٠ دقيقة، في الكاليندر بتنبيه ٣٠ دقيقة.', notes_en: 'Mon Dec 14, 2:00 PM Cairo, 30 min, in the calendar with a 30-min reminder.' }),
+    T({ id: 'tsk-jupiter', title_ar: 'رفع ٣ كليبات جوبيتر + إرسال اللينكات لـ ContentRewards', title_en: 'Upload the 3 Jupiter clips + send URLs to ContentRewards', projectId: 'prj-en', ownerId: 'per-bino', deptId: 'dep-prod', due: '2026-12-10', status: 'new', priority: 'high',
+      output_ar: '٣ لينكات بعد النشر', output_en: '3 URLs after publishing', notes_ar: 'القناة الإنجليزية وصلت الحد اليومي للرفع، والملفات جاهزة على الديسك. محتاج قرار سيد: إثبات الهوية مرة واحدة ولا استنى ٢٤ ساعة.', notes_en: 'English channel hit the daily upload cap; files ready on disk. Needs his call: one-time identity verification or wait 24h.' }),
+    T({ id: 'tsk-cr', title_ar: 'متابعة ContentRewards + توثيق محفظة Whop', title_en: 'ContentRewards follow-up + Whop wallet verification', projectId: 'prj-en', ownerId: 'per-owner', deptId: 'dep-mgmt', status: 'progress', needsDecision: true,
+      output_ar: 'محفظة جاهزة للسحب', output_en: 'Wallet ready to withdraw', notes_ar: 'السحب محتاج توثيق هوية سيد على Whop — لسه ما اتعملش.', notes_en: 'Withdrawal needs his ID verification on Whop, not done yet.' }),
+    T({ id: 'tsk-sweep', title_ar: 'سويب تيك توك والتعليقات اليومي', title_en: 'Daily TikTok and comments sweep', projectId: 'prj-tiktok', ownerId: 'per-bino', deptId: 'dep-prod', due: '2026-12-10', status: 'progress',
+      output_ar: 'ردود ومتابعة على المنصات', output_en: 'Replies and platform follow-up' }),
+    T({ id: 'tsk-seo', title_ar: 'مقالين SEO للموقع', title_en: 'Two SEO articles for the site', projectId: 'prj-seo', ownerId: 'per-bino', deptId: 'dep-prod', due: '2026-12-11', status: 'progress',
+      output_ar: 'مقالين منشورين + طلب فهرسة', output_en: 'Two articles live + indexing requested', notes_ar: 'الموضوعات من خطة المحتوى (السعودية/مصر/الإمارات).', notes_en: 'Topics from the content plan (Saudi/Egypt/UAE).' }),
+    T({ id: 'tsk-week', title_ar: 'باكدج محتوى الأسبوع: ٣ تعليمي + ٢ ترفيهي + ٢ ديني', title_en: 'Weekly content pack: 3 educational + 2 entertainment + 2 religious', projectId: 'prj-ar', ownerId: 'per-bino', deptId: 'dep-prod', due: '2026-12-14', status: 'new',
+      output_ar: '٧ فيديوهات جاهزة للنشر', output_en: '7 videos ready to publish', notes_ar: 'الخطة بتبدأ من ١٤ ديسمبر، كل نوع بتصميم خاص.', notes_en: 'Plan starts Dec 14, each type with its own design.' }),
+    T({ id: 'tsk-lulua', title_ar: 'عنوان تبوك لـ Google Business Profile (اللؤلؤة)', title_en: 'Tabuk address for the Lulua Google Business Profile', projectId: 'prj-lulua', ownerId: 'per-owner', deptId: 'dep-mgmt', status: 'review', needsDecision: true,
+      output_ar: 'عنوان أو قرار البديل', output_en: 'An address or the fallback decision', notes_ar: 'جوجل طلبت عنوان بريدي حقيقي في تبوك. البديل: Bing Places + أدلة محلية.', notes_en: 'Google asked for a real Tabuk postal address. Fallback: Bing Places + local directories.' }),
+    T({ id: 'tsk-verify', title_ar: 'توثيق الهوية: Fiverr / Khamsat / Upwork', title_en: 'ID verification: Fiverr / Khamsat / Upwork', projectId: 'prj-clients', ownerId: 'per-owner', deptId: 'dep-mgmt', status: 'new', needsDecision: true,
+      output_ar: 'حسابات موثقة', output_en: 'Verified accounts', notes_ar: 'Upwork محتاج شراء Connects ($15) وموافقة سيد. Hsoub تحت المراجعة.', notes_en: 'Upwork needs the $15 Connects purchase and his OK. Hsoub under review.' }),
+    T({ id: 'tsk-outreach', title_ar: 'متابعة عرض الفيديو المجاني — محلات تلميع الرياض', title_en: 'Follow up the free sample-video offer — Riyadh detailing shops', projectId: 'prj-clients', ownerId: 'per-bino', deptId: 'dep-sales', due: '2026-12-10', status: 'progress',
+      output_ar: 'ردود العملاء المحتملين', output_en: 'Prospect replies', notes_ar: 'سقف التواصل ٦ إيميلات + ٥ رسائل إنستجرام في اليوم.', notes_en: 'Outreach cap: 6 emails + 5 Instagram DMs per day.' }),
+    T({ id: 'tsk-cv', title_ar: 'تحديث السيرة والملف + التقديمات اليومية', title_en: 'CV and profile updates + daily applications', projectId: 'prj-jobs', ownerId: 'per-bino', deptId: 'dep-ops', status: 'progress',
+      output_ar: 'تقديمات يومية + سيرة محدثة', output_en: 'Daily applications + updated CV' }),
+    T({ id: 'tsk-cap', title_ar: 'قرار: إثبات هوية قناة يوتيوب الإنجليزية', title_en: 'Decision: identity verification for the English YouTube channel', projectId: 'prj-en', ownerId: 'per-owner', deptId: 'dep-mgmt', status: 'review', needsDecision: true, priority: 'high',
+      output_ar: 'قرار نهائي', output_en: 'A final decision', notes_ar: 'التوثيق بيفتح رفع أكتر يوميًا، ومحتاج بطاقة وموبايل بتاعه.', notes_en: 'Verification raises the daily upload cap; needs his card and phone.' })
+  ];
+  const leads = [
+    { id: 'led-detailing', name: 'محلات تلميع سيارات — الرياض', company: '', stage: 'contacted', lastContact: '2026-12-07', nextAction_ar: 'متابعة عرض الفيديو المجاني', nextAction_en: 'Follow up the free sample video', nextActionDate: '', value: 0, isDemo: false }
+  ];
+  return {
+    version: 2, createdAt: now, updatedAt: now, dataset: 'real',
+    settings: { lang: 'ar', accent: '#FF6A00', layout: 'classic', floorDots: true, salesEnabled: true, viewAs: 'owner', viewAsId: '', clientProjectId: 'prj-lulua', officeName: 'BENNU' },
+    departments: depts, people, projects, tasks, leads,
+    activity: [{ id: uid('act'), at: now, personId: 'per-owner', text_ar: 'تم تحميل بيانات شغل BENNU الحقيقية', text_en: 'Real BENNU work data loaded' }]
+  };
+}
+function defaultState() { return realState(); }
+
 /* ---------------- state + helpers ---------------- */
+
 let state = null;
 let saveMode = 'idb';
 let saveTimer = null;
@@ -1064,12 +1135,15 @@ function renderSettingsBody() {
   if (settingsTab === 'data') {
     b.innerHTML = `<div class="note" style="margin-bottom:12px">${t('data_note')}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="primary" data-action="load-real">${t('load_real')}</button>
+        <button class="ghost" data-action="add-demo">${t('add_demo')}</button>
         <button class="ghost" data-action="export">${t('export')}</button>
         <button class="ghost" data-action="import">${t('import')}</button>
         <input type="file" id="import-file" accept="application/json" class="hidden">
         <button class="danger" data-action="delete-demo">${t('delete_demo')}</button>
         <button class="danger" data-action="reset">${t('reset')}</button>
       </div>
+      <p style="font-size:12px;color:var(--muted);margin-top:10px">${state.dataset === 'real' ? (LANG === 'ar' ? 'البيانات الحالية: شغل BENNU الحقيقي.' : 'Current dataset: real BENNU work.') : (LANG === 'ar' ? 'البيانات الحالية: ديمو.' : 'Current dataset: demo.')}</p>
       <p style="font-size:12px;color:var(--muted);margin-top:12px">${t('source_local')} · ${saveMode} · ${state.tasks.length} ${t('tasks_count')} · ${state.people.length} ${t('people')}</p>`;
   }
 }
@@ -1108,6 +1182,27 @@ function projectForm(id) {
 }
 
 /* ---------------- data ops ---------------- */
+function loadReal() {
+  if (!confirm(t('confirm_load_real'))) return;
+  const keep = JSON.parse(JSON.stringify(state.settings));
+  state = realState();
+  state.settings = Object.assign(state.settings, keep, { viewAs: 'owner' });
+  save(true); applyLang(); renderAll(); closeAllModals(); toast(t('saved'));
+}
+function addDemo() {
+  const demo = demoState();
+  const map = {};
+  demo.people.forEach(p => { const nid = uid('per'); map[p.id] = nid; state.people.push(Object.assign({}, p, { id: nid, isDemo: true })); });
+  demo.projects.forEach(p => state.projects.push(Object.assign({}, p, { id: uid('prj'), isDemo: true })));
+  const prjMap = {};
+  state.projects.forEach(p => { prjMap[p.id] = p.id; });
+  demo.tasks.forEach(x => state.tasks.push(Object.assign({}, x, {
+    id: uid('tsk'), isDemo: true, handoffs: [], ownerId: map[x.ownerId] || x.ownerId,
+    projectId: (state.projects.find(pp => pp.name_ar === (demo.projects.find(d => d.id === x.projectId) || {}).name_ar) || {}).id || state.projects[0].id
+  })));
+  demo.leads.forEach(l => state.leads.push(Object.assign({}, l, { id: uid('led'), isDemo: true })));
+  save(true); renderAll(); renderSettingsBody(); toast(t('demo_added'));
+}
 function exportJSON() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -1500,6 +1595,8 @@ document.addEventListener('click', (e) => {
       applyLang(); setAccent(); save(true); renderAll(); closeAllModals();
       toast(t('saved')); return;
     }
+    if (a === 'load-real') { loadReal(); return; }
+    if (a === 'add-demo') { addDemo(); return; }
     if (a === 'export') return exportJSON();
     if (a === 'import') return $('#import-file').click();
     if (a === 'delete-demo') return deleteDemo();
