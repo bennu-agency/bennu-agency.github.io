@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BENNU — المكتب</title>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--orange:#FF6A00;--ink:#181411;--muted:#8A7E74;--line:#EDE3DA}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:'Alexandria',system-ui,sans-serif;background:#FBF3EA;color:var(--ink)}
+#stage{position:fixed;inset:0;overflow:hidden;background:#FBF3EA}
+#world{position:absolute;left:0;right:0;top:50%;height:124.96vw;margin-top:-62.48vw;transform-origin:50% 50%;transition:transform .6s cubic-bezier(.22,.61,.36,1)}
+#world img.floor{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;user-select:none;-webkit-user-drag:none}
+.person{position:absolute;transform:translate(-50%,-84%);transition:left .9s linear, top .9s linear;cursor:pointer;z-index:4}
+.person .body{position:relative;width:100%;height:100%}
+.person svg{display:block;width:100%;height:auto;overflow:visible}
+.person .lbl{position:absolute;left:50%;top:100%;transform:translate(-50%,2px);background:rgba(255,255,255,.96);border:1.5px solid var(--orange);border-radius:7px;padding:0 5px;font-size:9.5px;font-weight:600;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.person.blocked .lbl{border-color:#D93025;color:#A32218}
+.person.done .lbl{border-color:#2B6CB0;color:#1F4E80}
+.person.talking{z-index:9}
+.person.talking .lbl{background:#FFF1E5;border-width:2px}
+.bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;border:2px solid #241F1B;border-radius:12px;padding:5px 8px;font-size:11.5px;line-height:1.4;max-width:190px;box-shadow:0 6px 16px rgba(0,0,0,.16);z-index:12}
+.bubble:after{content:'';position:absolute;bottom:-7px;left:50%;margin-left:-6px;width:10px;height:10px;background:#fff;border-right:2px solid #241F1B;border-bottom:2px solid #241F1B;transform:rotate(45deg)}
+.top{position:fixed;top:0;inset-inline:0;display:flex;align-items:center;gap:8px;padding:9px 11px;z-index:20}
+.logo{font-weight:800;font-size:17px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:3px 9px}
+.logo b{color:var(--orange)}
+.spacer{flex:1}
+.chips{display:flex;gap:5px;overflow:auto;max-width:72vw}
+.chip{font-family:inherit;font-size:11px;padding:5px 9px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--muted);white-space:nowrap}
+.chip.on{background:#241F1B;border-color:#241F1B;color:#fff;font-weight:600}
+.panel{position:fixed;inset-inline:9px;bottom:9px;z-index:20;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 28px rgba(24,20,17,.16);padding:8px 9px}
+.row{display:flex;gap:6px;align-items:center}
+.mic{width:42px;height:42px;flex:0 0 auto;border-radius:50%;border:2px solid #241F1B;background:var(--orange);color:#fff;font-size:18px;box-shadow:0 3px 0 #241F1B}
+.mic.on{background:#D93025;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #D9302555,0 3px 0 #241F1B}70%{box-shadow:0 0 0 12px #D9302500,0 3px 0 #241F1B}100%{box-shadow:0 0 0 0 #D9302500,0 3px 0 #241F1B}}
+input{flex:1;min-width:0;height:38px;border-radius:11px;border:2px solid #241F1B;padding:0 10px;font-family:inherit;font-size:13px}
+button{font-family:inherit;cursor:pointer}
+.send,.meet{height:38px;padding:0 11px;border-radius:11px;border:2px solid #241F1B;font-size:12.5px;font-weight:700;box-shadow:0 3px 0 #241F1B}
+.send{background:#fff}.meet{background:var(--orange);color:#fff}
+.hint{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.5}
+.hint.warn{color:#B45309}
+.ans{display:none;margin-top:6px;font-size:12px;line-height:1.55;background:#FFF7F0;border:1px solid #FFE0C7;border-radius:10px;padding:6px 8px}
+.ans.show{display:block}
+.log{margin-top:5px;display:grid;gap:3px;max-height:78px;overflow:auto}
+.logrow{font-size:11px;line-height:1.45;background:#FAF6F2;border-radius:8px;padding:4px 7px}
+.tag{font-style:normal;font-size:9px;padding:1px 5px;border-radius:999px;background:#EFE7DF;color:#7A6A5D;margin-inline-start:4px}
+.tag.action{background:#FF6A001A;color:#B24A00}
+</style>
+</head>
+<body>
+<div id="stage"><div id="world"><img class="floor" src="floor.jpg" alt=""></div></div>
+<div id="overlay"></div>
+<div class="top">
+  <span class="logo">BENNU<b>.</b></span>
+  <div class="spacer"></div>
+  <div class="chips" id="chips">
+    <button class="chip" data-zone="all">الكل</button>
+    <button class="chip" data-zone="mgmt">الإدارة</button>
+    <button class="chip on" data-zone="prod">إنتاج وتسليم</button>
+    <button class="chip" data-zone="sales">تسويق ومبيعات</button>
+    <button class="chip" data-zone="ops">عمليات</button>
+    <button class="chip" data-zone="room">القاعة</button>
+  </div>
+</div>
+<div class="panel">
+  <div class="row">
+    <button class="mic" id="mic">🎤</button>
+    <input id="in" placeholder="اتكلم أو اكتب…" autocomplete="off">
+    <button class="send" id="send">إرسال</button>
+    <button class="meet" id="meet">اجتماع</button>
+  </div>
+  <div class="hint" id="hint"></div>
+  <div class="ans" id="ans"></div>
+  <div class="log" id="log"></div>
+</div>
+<script>
+const PEOPLE = [
+  { id:'per-owner', label:'سيد · المالك', dept:'mgmt' },
+  { id:'per-bino', label:'بينو · مساعد AI', dept:'mgmt' },
+  { id:'role-yt', label:'يوتيوب وتيك توك', dept:'prod' },
+  { id:'role-cr', label:'ContentRewards', dept:'prod' },
+  { id:'role-lulua', label:'موقع اللؤلؤة', dept:'prod' },
+  { id:'role-app', label:'تطبيق BENNU', dept:'prod' },
+  { id:'role-seo', label:'SEO', dept:'sales' },
+  { id:'role-acq', label:'جذب العملاء', dept:'sales' },
+  { id:'role-ig', label:'إنستجرام', dept:'sales' },
+  { id:'role-mail', label:'بريد التوظيف', dept:'ops' },
+  { id:'role-jobs', label:'بحث العمل', dept:'ops' },
+  { id:'role-office', label:'المكتب الافتراضي', dept:'ops' }
+];
+/* anchors: percent of the floor image, seat position of each desk */
+const SEATS = {
+  mgmt:  [[13.2,38.6],[24.0,36.2]],
+  prod:  [[42.8,42.2],[54.2,46.4],[64.6,51.0],[72.6,53.6]],
+  sales: [[13.8,58.0],[24.6,62.4],[34.8,66.6]],
+  ops:   [[54.4,74.6],[64.6,78.2],[72.4,80.4]]
+};
+const MEET = [[70.9,19.6],[82.4,19.0],[92.0,21.6],[93.4,28.6],[83.4,30.8],[72.2,27.8]];
+const ZOOM = {
+  all:  { s:1.0, x:50, y:50 },
+  mgmt: { s:2.2, x:19, y:37 },
+  prod: { s:1.9, x:58, y:48 },
+  sales:{ s:2.2, x:24, y:62 },
+  ops:  { s:2.2, x:63, y:77 },
+  room: { s:2.0, x:81, y:25 }
+};
+const SHIRTS = ['#FF6A00','#2B6CB0','#1F9D55','#9B59B6','#E0A100','#D9556A','#2E7D4F','#345C99','#8E44AD','#B8860B','#16A085','#C0392B'];
+const HAIRS = ['#2E2723','#3B2A20','#1F1B18','#4A3226','#241F1B','#33251C'];
+
+function svgPerson(shirt, hair, pose) {
+  const seated = pose === 'sit';
+  return `<svg viewBox="0 0 60 92" xmlns="http://www.w3.org/2000/svg">
+  <g stroke="#241F1B" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    ${seated
+      ? `<path d="M22 62 L22 76 L34 76" fill="none" stroke="#3A3630" stroke-width="7"/>
+         <path d="M30 62 L30 76 L44 76" fill="none" stroke="#3A3630" stroke-width="7"/>`
+      : `<path d="M25 62 L25 86" fill="none" stroke="#3A3630" stroke-width="7"/>
+         <path d="M35 62 L35 86" fill="none" stroke="#3A3630" stroke-width="7"/>`}
+    <path d="M20 34 q-2 -8 10 -8 h4 q12 0 10 8 l-1 24 q-11 4 -22 0 z" fill="${shirt}"/>
+    <path d="M20 40 q-6 6 -7 14" fill="none" stroke="${shirt}" stroke-width="7"/>
+    <path d="M40 40 q6 6 7 14" fill="none" stroke="${shirt}" stroke-width="7"/>
+    <circle cx="12.5" cy="56" r="4" fill="#F3D2B3"/>
+    <circle cx="47.5" cy="56" r="4" fill="#F3D2B3"/>
+    <circle cx="30" cy="20" r="11" fill="#F3D2B3"/>
+    <path d="M19 18 a11 11 0 0 1 22 0 q-6 -5 -11 -3 q-6 -2 -11 3 z" fill="${hair}"/>
+    <circle cx="26" cy="21" r="1.7" fill="#241F1B" stroke="none"/>
+    <circle cx="34" cy="21" r="1.7" fill="#241F1B" stroke="none"/>
+    <path d="M27 26 q3 2.5 6 0" fill="none" stroke="#241F1B" stroke-width="1.6"/>
+  </g></svg>`;
+}
+
+const world = document.getElementById('world');
+const overlay = document.getElementById('overlay');
+let zoom = 'prod';
+const people = [];
+
+PEOPLE.forEach((p, i) => {
+  const seats = SEATS[p.dept] || SEATS.prod;
+  const idx = PEOPLE.filter(x => x.dept === p.dept).indexOf(p);
+  const [sx, sy] = seats[idx % seats.length];
+  const el = document.createElement('div');
+  el.className = 'person';
+  el.style.width = '7.2%';
+  el.style.left = sx + '%'; el.style.top = sy + '%';
+  el.dataset.seat = JSON.stringify([sx, sy]);
+  el.innerHTML = `<div class="body">${svgPerson(SHIRTS[i % SHIRTS.length], HAIRS[i % HAIRS.length], 'sit')}<div class="lbl">${p.label}</div></div>`;
+  world.appendChild(el);
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble'; bubble.style.display = 'none';
+  overlay.appendChild(bubble);
+  const a = { ...p, el, bubble, seat: [sx, sy], pos: [sx, sy], state: 'working', bubbleAt: 0, bubbleText: '', color: SHIRTS[i % SHIRTS.length], hair: HAIRS[i % HAIRS.length] };
+  el.onclick = () => { address(a); };
+  people.push(a);
+});
+
+function setPose(a, pose) { a.el.querySelector('.body').innerHTML = svgPerson(a.color, a.hair, pose) + `<div class="lbl">${a.label}</div>`; a.pose = pose; }
+function setState(a, st) {
+  a.state = st;
+  a.el.classList.toggle('blocked', st === 'blocked');
+  a.el.classList.toggle('done', st === 'done');
+}
+function place(a, x, y) { a.pos = [x, y]; a.el.style.left = x + '%'; a.el.style.top = y + '%'; }
+
+function applyZoom(z) {
+  zoom = z;
+  const v = ZOOM[z] || ZOOM.all;
+  world.style.transform = `scale(${v.s}) translate(${(50 - v.x) / v.s}%, ${(50 - v.y) / v.s}%)`;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.zone === z));
+  people.forEach(a => { a.el.querySelector('.lbl').style.display = (a.el.dataset.active === '1') ? 'block' : 'none'; });
+}
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => applyZoom(c.dataset.zone));
+applyZoom('prod');
+
+function bubbleFor(a, text) { a.bubbleText = text; a.bubbleAt = performance.now(); a.bubble.textContent = text; a.bubble.style.display = 'block'; positionBubbles(); }
+function positionBubbles() {
+  const r = world.getBoundingClientRect();
+  const scale = r.width / world.offsetWidth;
+  people.forEach(a => {
+    if (a.bubble.style.display === 'none') return;
+    const pr = a.el.getBoundingClientRect();
+    a.bubble.style.left = (pr.left + pr.width / 2) + 'px';
+    a.bubble.style.top = (pr.top - 6) + 'px';
+  });
+}
+setInterval(() => {
+  const now = performance.now();
+  people.forEach(a => { if (a.bubble.style.display !== 'none' && now - a.bubbleAt > 9000) a.bubble.style.display = 'none'; });
+  positionBubbles();
+}, 250);
+addEventListener('resize', positionBubbles);
+
+/* ---- commands ---- */
+const hintEl = document.getElementById('hint'), ansEl = document.getElementById('ans'), logEl = document.getElementById('log'), input = document.getElementById('in'), micBtn = document.getElementById('mic');
+let addressed = null;
+function norm(s){ return String(s||'').replace(/[\u064B-\u0652]/g,'').replace(/[إأآا]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim().toLowerCase(); }
+function say(text, kind, tag){ ansEl.className='ans show'; ansEl.innerHTML=(tag?`<span class="tag ${kind}">${tag}</span> `:'')+text; }
+function logline(name, text, tag){ const d=document.createElement('div'); d.className='logrow'; d.innerHTML=`<b>${name}</b> ${text}`+(tag?`<span class="tag action">${tag}</span>`:''); logEl.prepend(d); while(logEl.children.length>4) logEl.lastChild.remove(); }
+function hint(msg, warn){ hintEl.textContent = msg || 'دوس على أي شخص واتكلم معاه، أو دوس «اجتماع». المايك والكتابة شغالين.'; hintEl.className='hint'+(warn?' warn':''); }
+function address(a) {
+  addressed = a;
+  people.forEach(p => { p.el.classList.toggle('talking', p === a); p.el.dataset.active = (p === a) ? '1' : '0'; p.el.querySelector('.lbl').style.display = (p === a) ? 'block' : 'none'; });
+  say('بتكلم: ' + a.label, 'ask', '');
+  input.focus();
+  bubbleFor(a, 'أيوه؟');
+}
+function matchPerson(t) {
+  const n = norm(t); let best = null, sc = 0;
+  people.forEach(a => { const k = norm(a.label); let s = 0; if (k && n.includes(k)) s += k.length; k.split(' ').forEach(w => { if (w.length > 2 && n.includes(w)) s += w.length * 0.7; }); if (s > sc) { sc = s; best = a; } });
+  return sc >= 3 ? best : null;
+}
+function walk(a, target, pose, after) {
+  a.pending = { pose, after };
+  place(a, target[0], target[1]);
+}
+function sitAtDesk(a) { walk(a, a.seat, 'sit', 'working'); }
+function standUp(a) { walk(a, [a.seat[0] + 1.5, a.seat[1] + 6], 'stand', 'standing'); }
+function goRoom(a, i) { walk(a, MEET[i % MEET.length], 'sit', 'meeting'); }
+function meeting() {
+  people.forEach((a, i) => goRoom(a, i));
+  applyZoom('room');
+  setTimeout(() => people.forEach(a => setPose(a, 'sit')), 700);
+  say('تمام، فيه اجتماع دلوقتي — الكل قام ودخل قاعة الاجتماع.', 'action', 'أمر');
+  logline('أنت', 'في ميتنج دلوقتي', 'أمر');
+}
+function backToDesks() {
+  people.forEach(a => { sitAtDesk(a); setTimeout(() => setPose(a, 'sit'), 700); });
+  applyZoom('all');
+  say('رجعوا مكاتبهم.', 'action', 'أمر');
+  logline('أنت', 'خلصنا', 'أمر');
+}
+document.getElementById('meet').onclick = meeting;
+
+function handle(text) {
+  const t = String(text||'').trim(); if (!t) return;
+  input.value = t;
+  const n = norm(t);
+  const isMeeting = /(اجتماع|ميتنج|ميتينج|meeting)/.test(n);
+  const isEnd = /(خلص|انتهي|خلصنا|قفلنا)/.test(n);
+  const vStand = /(قوم|قوموا|اقف|وقف)/.test(n);
+  const vSit = /(اقعد|ارجع|مكتبك)/.test(n);
+  const vRoom = /(القاعه|قاعه|الروم)/.test(n);
+  if (isMeeting && !isEnd) return meeting();
+  if (isEnd) return backToDesks();
+  const who = matchPerson(t) || addressed;
+  if (!who) { say('مش عارف أقصد مين. جرب: «يا SEO قوم»، أو دوس على الشخص نفسه.', 'ask'); return; }
+  logline('أنت', t, 'أمر');
+  if (vRoom) { goRoom(who, people.indexOf(who)); applyZoom('room'); bubbleFor(who, 'دخل القاعة'); say(who.label + ': دخل قاعة الاجتماع.', 'action', 'تنفيذ'); return; }
+  if (vStand) { standUp(who); setPose(who, 'stand'); bubbleFor(who, 'قام من مكتبه'); applyZoom(who.dept); say(who.label + ': قام من مكتبه.', 'action', 'تنفيذ'); return; }
+  if (vSit) { sitAtDesk(who); setPose(who, 'sit'); bubbleFor(who, 'قعد على مكتبه'); applyZoom(who.dept); say(who.label + ': قعد على مكتبه.', 'action', 'تنفيذ'); return; }
+  const msg = 'أنا ' + who.label + '. مفيش بيانات شغل حقيقية متصلة بيا هنا لسه، فده رد تجريبي مش تقرير.';
+  bubbleFor(who, msg); say(msg, 'demo', 'رد تجريبي');
+}
+document.getElementById('send').onclick = () => handle(input.value);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') handle(input.value); });
+
+/* ---- mic ---- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const inApp = /(Instagram|FBAN|FBAV|FB_IAB|Line\/|WhatsApp)/i.test(navigator.userAgent);
+let lang = 'ar-EG', fell = false, rec = null;
+if (inApp) hint('أنت جوه متصفح تطبيق. افتح الرابط في Safari عشان المايك يشتغل، أو اكتب في الخانة.', true);
+else if (!SR) hint('المتصفح ده مش بيدعم التعرف على الكلام. اكتب في الخانة، وكل الأوامر شغالة بالكتابة.', true);
+else hint();
+micBtn.onclick = () => {
+  if (inApp) return hint('المايك مش بيشتغل جوه متصفح التطبيقات. افتح الرابط في Safari، أو اكتب.', true);
+  if (!SR) return hint('المتصفح مش بيدعم التعرف على الكلام. اكتب في الخانة.', true);
+  try {
+    rec = new SR(); rec.lang = lang; rec.interimResults = true; rec.continuous = false;
+    rec.onstart = () => { micBtn.classList.add('on'); hint('بسمعك… اتكلم.'); };
+    rec.onresult = ev => { let fin=''; for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i]; if(r.isFinal) fin+=r[0].transcript; else input.value=r[0].transcript;} if(fin){ input.value=fin; handle(fin);} };
+    rec.onerror = ev => { micBtn.classList.remove('on'); if(!fell && ev.error==='language-not-supported'){ fell=true; lang='ar-SA'; return rec.start(); } hint(ev.error==='not-allowed'?'محتاج إذن المايك من إعدادات المتصفح، أو اكتب في الخانة.':'تعذر التعرف ('+ev.error+'). اكتب في الخانة.', true); };
+    rec.onend = () => micBtn.classList.remove('on');
+    rec.start();
+  } catch(e) { hint('المايك مش متاح. اكتب في الخانة.', true); }
+};
+</script>
+</body>
+</html>
