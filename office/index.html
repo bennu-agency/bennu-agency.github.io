@@ -476,9 +476,9 @@ function realState() {
       responsibilities_ar: 'إنتاج المحتوى والنشر، الموقع والـSEO، متابعة التقديمات، وتجهيز التسليمات.', responsibilities_en: 'Content production and publishing, site and SEO, application follow-up, delivery prep.', updatedAt: now }
   ];
   const projects = [
-    { id: 'prj-ar', name_ar: 'محتوى يوتيوب — عربي', name_en: 'YouTube content — Arabic', client: 'BENNU', color: '#FF6A00', isDemo: false },
-    { id: 'prj-en', name_ar: 'محتوى يوتيوب — إنجليزي (ClipVault)', name_en: 'YouTube content — English (ClipVault)', client: 'BENNU', color: '#7C3AED', isDemo: false },
-    { id: 'prj-tiktok', name_ar: 'تيك توك @bennu.eg', name_en: 'TikTok @bennu.eg', client: 'BENNU', color: '#2B6CB0', isDemo: false },
+    { id: 'prj-ar', name_ar: 'محتوى يوتيوب عربي — @bennuagency', name_en: 'YouTube content — Arabic @bennuagency', client: 'BENNU', color: '#FF6A00', isDemo: false },
+    { id: 'prj-en', name_ar: 'محتوى يوتيوب إنجليزي — @bennuagency_ar (ClipVault)', name_en: 'YouTube content — English @bennuagency_ar (ClipVault)', client: 'BENNU', color: '#7C3AED', isDemo: false },
+    { id: 'prj-tiktok', name_ar: 'تيك توك إنجليزي — @bennu.eg (ContentRewards)', name_en: 'TikTok — English @bennu.eg (ContentRewards)', client: 'BENNU', color: '#2B6CB0', isDemo: false },
     { id: 'prj-lulua', name_ar: 'موقع اللؤلؤة — تبوك', name_en: 'Al-Lulua — Tabuk site', client: 'Al-Lulua', color: '#0E7490', isDemo: false },
     { id: 'prj-clients', name_ar: 'جذب عملاء BENNU', name_en: 'BENNU client acquisition', client: 'BENNU', color: '#1F9D55', isDemo: false },
     { id: 'prj-app', name_ar: 'تطبيق BENNU', name_en: 'BENNU ad-ordering app', client: 'BENNU', color: '#D98A00', isDemo: false },
@@ -488,7 +488,7 @@ function realState() {
   const T = (o) => Object.assign({ isDemo: false, handoffs: [], createdAt: now, updatedAt: now, priority: 'normal', needsDecision: false, due: '' }, o);
   const tasks = [
     T({ id: 'tsk-stream', title_ar: 'مقابلة فيديو — Stream', title_en: 'Video interview — Stream', projectId: 'prj-jobs', ownerId: 'per-owner', deptId: 'dep-mgmt', due: '2026-12-10', status: 'new', priority: 'high',
-      output_ar: 'حضور المقابلة والاستعداد ليها', output_en: 'Attend prepared', notes_ar: 'الموعد من ملخص شغل الليلة (الخميس ١٠ ديسمبر ٤:٣٠ م القاهرة). مش موجود في الكاليندر — يتأكد قبل الميعاد.', notes_en: 'From tonight work summary; not found in the calendar, confirm before the slot.' }),
+      output_ar: 'حضور المقابلة والاستعداد ليها', output_en: 'Attend prepared', notes_ar: 'مقابلة فيديو مبيعات/تطوير أعمال — الخميس ١٠ ديسمبر ٤:٣٠ م القاهرة. متابعة على واتساب مع الريكروتر، وتنبيه ٣:٣٠ م في قائمة المهام. مش في الكاليندر.', notes_en: 'Sales/BD video interview — Thu Dec 10, 4:30 PM Cairo. Recruiter follow-up on WhatsApp; 3:30 PM reminder in the task list, not in the calendar.' }),
     T({ id: 'tsk-reachware', title_ar: 'مقابلة HR — Reachware (Account Manager)', title_en: 'HR interview — Reachware (Account Manager)', projectId: 'prj-jobs', ownerId: 'per-owner', deptId: 'dep-mgmt', due: '2026-12-14', status: 'new', priority: 'high',
       output_ar: 'استعداد + حضور على Teams', output_en: 'Prep and attend on Teams', notes_ar: 'الإثنين ١٤ ديسمبر ٢:٠٠ م القاهرة، ٣٠ دقيقة، في الكاليندر بتنبيه ٣٠ دقيقة.', notes_en: 'Mon Dec 14, 2:00 PM Cairo, 30 min, in the calendar with a 30-min reminder.' }),
     T({ id: 'tsk-jupiter', title_ar: 'رفع ٣ كليبات جوبيتر + إرسال اللينكات لـ ContentRewards', title_en: 'Upload the 3 Jupiter clips + send URLs to ContentRewards', projectId: 'prj-en', ownerId: 'per-bino', deptId: 'dep-prod', due: '2026-12-10', status: 'new', priority: 'high',
