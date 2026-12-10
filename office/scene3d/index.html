@@ -47,6 +47,7 @@ button{font-family:inherit;cursor:pointer}
 #pTasks .t span{color:var(--muted);font-size:10.5px}
 .tag{font-size:10px;background:#F4EDE6;color:var(--muted);border-radius:999px;padding:1px 7px}
 #sndBtn{cursor:pointer}
+#soundHint{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:rgba(20,20,25,.82);color:#fff;font-size:12px;padding:7px 14px;border-radius:999px;z-index:30;pointer-events:none}
 .navbtn{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:11px;border:2px solid #241F1B;background:var(--orange);color:#fff;font-weight:700;font-size:12.5px;text-decoration:none;box-shadow:0 3px 0 #241F1B}
 #gate{position:fixed;inset:0;z-index:50;background:var(--cream);display:grid;place-items:center;font-size:13px;color:var(--muted);gap:8px}
 #gate b{color:var(--orange);font-size:20px}
@@ -70,6 +71,7 @@ button{font-family:inherit;cursor:pointer}
     <button class="chip" data-zone="ceo">مكتب سيد</button>
   </div>
 </div>
+<div id="soundHint">دوس في أي مكان لتشغيل صوت المكتب</div>
 <div id="tip"></div>
 <div class="panel" id="personPanel">
   <div class="row">
@@ -855,6 +857,17 @@ sndBtn.onclick = () => {
   try { localStorage.setItem('bennu.sound', sndOn ? 'on' : 'off'); } catch (e) {}
   if (sndOn) startSound(); else stopSound();
   paintSound();
+/* first tap anywhere starts the office sound (browsers block autoplay) */
+let firstGesture = false;
+function firstTap() {
+  if (firstGesture) return; firstGesture = true;
+  const h = document.getElementById('soundHint'); if (h) h.style.display = 'none';
+  if (localStorage.getItem('bennu.sound') === 'off') return;
+  sndOn = true; startSound(); paintSound();
+}
+addEventListener('pointerdown', firstTap, true);
+addEventListener('touchstart', firstTap, true);
+addEventListener('keydown', firstTap, true);
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopSound(); else if (sndOn) startSound(); });
 paintSound();
