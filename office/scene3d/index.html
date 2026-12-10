@@ -857,6 +857,9 @@ sndBtn.onclick = () => {
   try { localStorage.setItem('bennu.sound', sndOn ? 'on' : 'off'); } catch (e) {}
   if (sndOn) startSound(); else stopSound();
   paintSound();
+
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopSound(); else if (sndOn) startSound(); });
 /* first tap anywhere starts the office sound (browsers block autoplay) */
 let firstGesture = false;
 function firstTap() {
@@ -868,8 +871,6 @@ function firstTap() {
 addEventListener('pointerdown', firstTap, true);
 addEventListener('touchstart', firstTap, true);
 addEventListener('keydown', firstTap, true);
-};
-document.addEventListener('visibilitychange', () => { if (document.hidden) stopSound(); else if (sndOn) startSound(); });
 paintSound();
 
 /* ---------- loop ---------- */
