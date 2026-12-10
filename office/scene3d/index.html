@@ -1139,6 +1139,9 @@ loop();
 setInterval(async () => { const ok = await loadData(); if (ok) refreshTaskLabels(); }, 15000);
 
 /* demo hooks for testing */
+window.__scene = scene;
+window.__desks = DESKS;
+window.__trade = TRADE_SCREENS;
 window.__demo = {
   agents, standUp, sitDown, wander, goTo, command, setZone,
   walkAll() { agents.forEach((a, i) => setTimeout(() => wander(a), i * 250)); },
