@@ -71,7 +71,9 @@ main{padding:10px 12px 0;display:flex;flex-direction:column;gap:12px}
   .task .t{grid-column:1;grid-row:1;margin:0;min-width:0}
   .task .meta{grid-column:1;grid-row:2;margin:0}
   .task .acts{grid-column:2;grid-row:1/3;margin:0;justify-content:flex-end;align-items:center;flex-wrap:nowrap}
-  .row{margin-top:12px}
+  .row{margin-top:8px}
+.inv{display:flex;flex-direction:column;gap:0}
+.inv .hint{font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.6}
 }
 @media (min-width:1400px){
   main{max-width:1320px;grid-template-columns:400px minmax(0,1fr)}
@@ -109,14 +111,23 @@ footer{font-size:10.5px;color:var(--muted);text-align:center;padding:14px 12px 0
   <section class="card">
     <h2>الفريق <span class="n" id="mcount"></span></h2>
     <div id="members"></div>
-    <form class="row" id="addMember">
-      <input id="mname" placeholder="اسم العضو" autocomplete="off" maxlength="24">
-      <select id="mrole">
-        <option value="member">عضو</option>
-        <option value="manager">مدير</option>
-        <option value="viewer">مشاهد</option>
-      </select>
-      <button class="btn" type="submit">ضيف</button>
+    <form id="addMember" class="inv">
+      <div class="row">
+        <input id="mname" placeholder="اسم العضو" autocomplete="off" maxlength="24">
+        <select id="mrole">
+          <option value="member">عضو</option>
+          <option value="manager">مدير</option>
+          <option value="viewer">مشاهد</option>
+        </select>
+      </div>
+      <div class="row">
+        <input id="memail" type="email" placeholder="إيميل العضو" autocomplete="off">
+      </div>
+      <div class="row">
+        <input id="mpass" placeholder="باسورد مؤقت (8 حروف على الأقل)" autocomplete="off">
+        <button class="btn" type="submit">ضيف</button>
+      </div>
+      <div class="hint">بعد الإضافة، ابعت للعضو الإيميل والباسورد المؤقت.</div>
     </form>
   </section>
 
@@ -312,12 +323,15 @@ $('#addMember').addEventListener('submit', async e => {
   e.preventDefault();
   if(!can('addMember')){ flash('دورك مايسمحش بضيف عضو'); return; }
   const name = $('#mname').value.trim();
-  if(!name){ flash('اكتب اسم'); return; }
-  const row = { id:'m-' + Date.now().toString(36), name, role: $('#mrole').value };
-  const r = await push('members', row, 'insert');
-  if(!r.ok){ flash('السيرفر رفض: ' + r.err); return; }
-  $('#mname').value = '';
-  await refresh(true); flash('اتضاف ' + name);
+  const email = $('#memail').value.trim();
+  const pass = $('#mpass').value;
+  const r = $('#mrole').value;
+  if(!name || !email || !pass){ flash('كمّل الاسم والإيميل والباسورد'); return; }
+  const res = await sb.rpc('invite_member', { p_name: name, p_email: email, p_role: r, p_password: pass });
+  if(res.error){ flash('مقدرتش أضيف: ' + res.error.message); return; }
+  $('#mname').value = ''; $('#memail').value = ''; $('#mpass').value = '';
+  await refresh(true);
+  flash('اتضاف ' + name + ' — ابعتله الإيميل والباسورد');
 });
 
 $('#addTask').addEventListener('submit', async e => {
