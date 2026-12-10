@@ -643,9 +643,9 @@ function buildPeople() {
   capped.forEach((m, i) => {
     const dept = DEPTS[i % DEPTS.length];
     const pool = DESKS.filter(d => d.dept === dept);
-    const own = pool[i % pool.length];
-    const models = PICK[dept] || MODELS;
     const j = (picked[dept] = (picked[dept] === undefined ? 0 : picked[dept] + 1));
+    const own = pool[j % pool.length];
+    const models = PICK[dept] || MODELS;
     let a = null;
     for (let k = 0; k < models.length && !a; k++) {
       try { a = spawn(m, i, DESKS.indexOf(own), models[(j + k) % models.length]); }
