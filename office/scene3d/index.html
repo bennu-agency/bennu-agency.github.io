@@ -921,6 +921,7 @@ window.__demo = {
   place(i, x, z, rotY = 0) { const a = agents[i]; clearTimeout(a.timer); a.path = []; a.state = 'idle'; a.root.position.set(x, 0, z); a.root.rotation.y = rotY; play(a, 'Idle', 0); return a.label; },
   state() { return agents.map(a => ({ l: a.label, m: a.model, s: a.state, task: a.task ? a.task.title : null, y: Math.round(a.root.position.y * 100) / 100, p: [Math.round(a.root.position.x * 10) / 10, Math.round(a.root.position.z * 10) / 10] })); },
   reload: async () => { await loadData(); refreshTaskLabels(); return MEMBERS.length; },
+  sound: () => ({ on: sndOn, ambPaused: amb.paused, ambTime: Math.round(amb.currentTime * 10) / 10, keysPaused: keys.paused, vol: amb.volume }),
   addRequest, setTheme: (n) => applyTheme(n), theme: () => themeName, openPerson,
   members: () => MEMBERS.map(m => m.name),
   tasks: () => TASKS.map(t => t.title + '|' + t.status)
