@@ -204,6 +204,7 @@ for (let i = 0; i < 14; i++) {
 /* desks */
 const SEAT_H = 0.44;              // chair cushion top; characters sit on this line
 const DESKS = [];
+const TRADE_SCREENS = [];
 function desk(x, z, dept, rot = 0) {
   const R = rot + Math.PI;
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = R; scene.add(g);
@@ -231,6 +232,16 @@ function desk(x, z, dept, rot = 0) {
   const seat = new THREE.Vector3(x, 0, z);
   const wp = new THREE.Vector3(0, 0, 0.95).applyAxisAngle(new THREE.Vector3(0, 1, 0), R).add(seat);
   const facing = rot; // character faces the camera, screen in front of them
+  if (dept === 'trade') {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 288;
+    const tex = new THREE.CanvasTexture(cv);
+    box(1.52, 0.92, 0.06, mat(0x14161C), 0, 1.46, -0.44, g);
+    box(1.42, 0.82, 0.04, new THREE.MeshBasicMaterial({ map: tex }), 0, 1.46, -0.40, g);
+    const series = [];
+    let v = 100;
+    for (let i = 0; i < 30; i++) { v += (Math.random() - 0.48) * 7; series.push(v); }
+    TRADE_SCREENS.push({ g: cv.getContext('2d'), tex, series });
+  }
   DESKS.push({ x, z, dept, chairPos: wp, rot: facing, screen: scr, group: g });
   return g;
 }
@@ -243,32 +254,19 @@ const LAYOUT = {
 };
 for (const dept of Object.keys(LAYOUT)) for (const [x, z] of LAYOUT[dept]) desk(x, z, dept);
 
-/* trading corner: live candlestick charts on the three trading desks */
+/* trading corner: live candlestick charts on the trading desks */
 (function () {
-  const td = DESKS.filter(d => d.dept === 'trade');
-  if (!td.length) return;
-  const screens = td.map(d => {
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 288;
-    const tex = new THREE.CanvasTexture(cv);
-    /* a bigger trading monitor standing above the desk */
-    box(1.52, 0.92, 0.06, mat(0x14161C), 0, 1.46, -0.44, d.group);
-    box(1.42, 0.82, 0.04, new THREE.MeshBasicMaterial({ map: tex }), 0, 1.46, -0.40, d.group);
-    if (d.screen) d.screen.material = new THREE.MeshBasicMaterial({ color: 0x0A0E16 });
-    const series = [];
-    let p = 100;
-    for (let i = 0; i < 30; i++) { p += (Math.random() - 0.48) * 7; series.push(p); }
-    return { g: cv.getContext('2d'), tex, series };
-  });
+  const screens = TRADE_SCREENS;
+  if (!screens.length) return;
   function paint(sc) {
     const g = sc.g, W = 512, H = 288, s = sc.series;
     g.fillStyle = '#0A0E16'; g.fillRect(0, 0, W, H);
-    g.strokeStyle = 'rgba(255,255,255,0.06)'; g.lineWidth = 1;
+    g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 1;
     for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(0, i * H / 6); g.lineTo(W, i * H / 6); g.stroke(); }
     const lo = Math.min(...s) - 4, hi = Math.max(...s) + 4, rng = Math.max(1, hi - lo);
     const bw = W / s.length;
     for (let i = 0; i < s.length; i++) {
-      const v = s[i], prev = i ? s[i - 1] : v;
-      const up = v >= prev;
+      const v = s[i], prev = i ? s[i - 1] : v, up = v >= prev;
       const y = H - ((v - lo) / rng) * (H - 30) - 15;
       const py = H - ((prev - lo) / rng) * (H - 30) - 15;
       const h = Math.max(6, Math.abs(y - py));
