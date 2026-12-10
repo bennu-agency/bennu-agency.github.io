@@ -97,12 +97,6 @@ footer{font-size:10.5px;color:var(--muted);text-align:center;padding:14px 12px 0
       <input id="lpass" type="password" placeholder="الباسورد" autocomplete="current-password">
       <button class="btn" type="submit">دخول</button>
     </form>
-    <form id="signupForm" style="display:none;margin-top:14px;border-top:1px dashed var(--line);padding-top:12px">
-      <p style="margin:0 0 8px">إنشاء حساب جديد</p>
-      <input id="smail" type="email" placeholder="الإيميل">
-      <input id="spass" type="password" placeholder="باسورد 8 حروف على الأقل">
-      <button class="btn ghost" type="submit">إنشاء</button>
-    </form>
     <div class="msg" id="authMsg"></div>
   </div>
 </div>
@@ -307,17 +301,6 @@ $('#loginForm').addEventListener('submit', async e => {
   await afterLogin();
 });
 
-$('#signupForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const email = $('#smail').value.trim(), pass = $('#spass').value;
-  if(!email || !pass){ $('#authMsg').textContent = 'اكتب الإيميل والباسورد'; return; }
-  const { data, error } = await sb.auth.signUp({ email, password: pass });
-  if(error){ $('#authMsg').textContent = 'الإنشاء فشل: ' + error.message; return; }
-  $('#spass').value = '';
-  if(data && data.session){ $('#authMsg').textContent = 'اتعمل الحساب.'; await afterLogin(); }
-  else { $('#authMsg').textContent = 'اتعمل الحساب — مستني تأكيد الإيميل.'; }
-});
-
 $('#logout').addEventListener('click', async () => {
   await sb.auth.signOut();
   try { localStorage.removeItem(KEY); } catch(e){}
@@ -374,8 +357,6 @@ $('#tasks').addEventListener('change', async e => {
   if(!r.ok){ flash('السيرفر رفض: ' + r.err); return; }
   await refresh(true); flash('اتسند');
 });
-
-if(location.search.indexOf('signup=1') > -1) $('#signupForm').style.display = 'block';
 
 render();
 if(!sb){ showAuth('مفيش اتصال بالسيرفر دلوقتي.'); }
