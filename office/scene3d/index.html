@@ -47,7 +47,7 @@ button{font-family:inherit;cursor:pointer}
 #pTasks .t span{color:var(--muted);font-size:10.5px}
 .tag{font-size:10px;background:#F4EDE6;color:var(--muted);border-radius:999px;padding:1px 7px}
 #sndBtn{cursor:pointer}
-#soundHint{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:rgba(20,20,25,.82);color:#fff;font-size:12px;padding:7px 14px;border-radius:999px;z-index:30;pointer-events:none}
+#soundHint{position:fixed;bottom:132px;left:50%;transform:translateX(-50%);background:rgba(20,20,25,.82);color:#fff;font-size:12px;padding:7px 14px;border-radius:999px;z-index:30;pointer-events:none}
 .navbtn{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:11px;border:2px solid #241F1B;background:var(--orange);color:#fff;font-weight:700;font-size:12.5px;text-decoration:none;box-shadow:0 3px 0 #241F1B}
 #gate{position:fixed;inset:0;z-index:50;background:var(--cream);display:grid;place-items:center;font-size:13px;color:var(--muted);gap:8px}
 #gate b{color:var(--orange);font-size:20px}
@@ -667,7 +667,7 @@ function tickWalk(dt) {
 
 /* ---------- camera + zones ---------- */
 const ZONES = {
-  all: { pos: new THREE.Vector3(1.8, 19.0, 21.0), look: new THREE.Vector3(1.2, 0.1, -1.4) },
+  all: { pos: new THREE.Vector3(3.4, 19.6, 22.2), look: new THREE.Vector3(2.6, 0.2, -1.2) },
   mgmt: { pos: new THREE.Vector3(-8.8, 6.0, 6.0), look: new THREE.Vector3(-8.8, 1.0, -3.2) },
   prod: { pos: new THREE.Vector3(-4.8, 5.6, 10.5), look: new THREE.Vector3(-4.8, 1.0, 1.2) },
   sales: { pos: new THREE.Vector3(-6.4, 8.0, 13.5), look: new THREE.Vector3(-6.4, 0.6, 5.2) },
