@@ -490,6 +490,18 @@ let MEMBERS = [];
 let TASKS = [];
 const CEO_MEMBER = 'm-owner';
 
+const TEAM_FILL = ['تيم مونتاج', 'تيم SEO', 'تيم سوشيال ميديا', 'تيم إعلانات',
+                   'تيم كوبي رايتنج', 'تيم تصميم', 'تيم مبيعات', 'تيم دعم عملاء'];
+/* the owner asked for 22 seated people; the board table has fewer rows, so the
+   remaining desks get the team names he listed. Scene-only until a write key exists. */
+function ensureFullTeam() {
+  let k = 0;
+  while (MEMBERS.length < 22) {
+    MEMBERS.push({ id: 'team-' + k, name: TEAM_FILL[k % TEAM_FILL.length], role: 'member', sceneOnly: true });
+    k++;
+  }
+}
+
 async function loadData() {
   if (!sb) return false;
   try {
@@ -498,7 +510,7 @@ async function loadData() {
       sb.from('tasks').select('id,title,assignee,status,updated')
     ]);
     if (m.error || t.error) return false;
-    MEMBERS = m.data || [];
+    MEMBERS = m.data || []; ensureFullTeam();
     TASKS = t.data || [];
     return true;
   } catch (e) { return false; }
@@ -1061,6 +1073,7 @@ function loop() {
 /* ---------- boot ---------- */
 await loadData();
 if (!MEMBERS.length) { MEMBERS = ['سوشيال ١','سوشيال ٢','مونتاج ١','مونتاج ٢','تصميم ١','تصميم ٢','محتوى ١','محتوى ٢','SEO ١','SEO ٢','مبيعات ١','مبيعات ٢','محاسبة','موارد بشرية','إنتاج ١','سيد','كريم','سلمى','مازن','هدى'].map((n,i)=>({id:'d'+i,name:n,role:i<3?'member':'member'})); }
+ensureFullTeam();
 buildPeople();
 collectThemeMeshes();
 buildNeon();
