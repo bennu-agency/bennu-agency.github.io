@@ -261,7 +261,7 @@ const WALL_SLIDES = [];
   function panel(w, h, x, y, files, z) {
     const mat = new THREE.MeshBasicMaterial({ map: tex.load('./media/' + files[0]) });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    m.position.set(x, y, z === undefined ? -8.66 : z);
+    m.position.set(x, y, z === undefined ? -11.24 : z);
     scene.add(m);
     if (files.length > 1) WALL_SLIDES.push({ mat, files, i: 0 });
     return m;
@@ -276,7 +276,7 @@ const WALL_SLIDES = [];
   g.fillStyle = '#FF6A00'; g.font = 'bold 30px Arial'; g.fillText('A G E N C Y', 256, 200);
   g.fillStyle = '#9AA3B2'; g.font = '22px Arial'; g.fillText('AI ad agency · social · SEO', 256, 250);
   const brand = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }));
-  brand.position.set(-7.2, 3.4, -8.66); scene.add(brand);
+  brand.position.set(-8.6, 3.5, -11.24); scene.add(brand);
 
   /* big work panel: tiktok grid <-> youtube grid */
   panel(4.6, 2.4, -2.6, 3.35, ['tiktok_grid.jpg', 'yt_grid.jpg']);
