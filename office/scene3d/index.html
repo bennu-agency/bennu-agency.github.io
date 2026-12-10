@@ -271,19 +271,14 @@ for (const dept of Object.keys(LAYOUT)) for (const [x, z] of LAYOUT[dept]) desk(
     g.fillStyle = '#FF6A00'; g.font = 'bold 26px Arial';
     g.fillText('A G E N C Y', W / 2, H / 2 + 48);
   }, -3.2, 3.5, -8.7);
-  /* social work wall: 4 mini screenshots */
-  poster(3.4, 2.0, (g, W, H) => {
-    g.fillStyle = '#0F1319'; g.fillRect(0, 0, W, H);
-    const cols = ['#FF6A00', '#2B6CB0', '#1F9D55', '#9B59B6'];
-    for (let i = 0; i < 4; i++) {
-      const x = 18 + (i % 2) * (W / 2), y = 16 + Math.floor(i / 2) * (H / 2);
-      g.fillStyle = cols[i]; g.fillRect(x, y, W / 2 - 34, H / 2 - 30);
-      g.fillStyle = 'rgba(255,255,255,0.75)';
-      g.fillRect(x + 10, y + 12, W / 2 - 54, 8);
-      g.fillRect(x + 10, y + 28, W / 2 - 84, 8);
-      g.fillRect(x + 10, y + 44, W / 2 - 64, 8);
-    }
-  }, 2.6, 2.0, -8.7);
+  /* real work wall: thumbnails from BENNU's own YouTube videos */
+  const tex = new THREE.TextureLoader();
+  const thumbs = ['Qs7CZBs1WZE', 'Q2hCahmzRBg', 'GxNNi_mvaCE'];
+  thumbs.forEach((id, k) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.86), new THREE.MeshBasicMaterial({ map: tex.load('./media/' + id + '.jpg') }));
+    m.position.set(1.35 + k * 1.3, 3.15, -8.68);
+    scene.add(m);
+  });
   /* stats board */
   poster(2.2, 1.3, (g, W, H) => {
     g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
@@ -440,7 +435,7 @@ const CEO_CHAIR = { x: 12.35, z: 5.1 };
   g3.fillText('مكتب سيد', 512, 100);
   g3.font = 'bold 44px Arial'; g3.fillText('CEO OFFICE', 512, 190);
   const big = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv2) }));
-  big.position.set(11.1, 3.1, 8.62); scene.add(big);
+  big.position.set(11.1, 3.75, 8.62); scene.add(big);
   /* chair behind the desk, facing the camera */
   box(0.7, 0.1, 0.7, mat(0x2A2E36), 11.75, 0.46, CEO_DOOR_Z - 0.95);
 })();
