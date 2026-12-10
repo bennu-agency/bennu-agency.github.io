@@ -269,6 +269,10 @@ function render(){
 }
 
 function showAuth(msg){
+  try { localStorage.removeItem(KEY); } catch(e){}
+  state = { members: [], tasks: [] };
+  $('#members').innerHTML = ''; $('#tasks').innerHTML = '';
+  $('#mcount').textContent = ''; $('#tcount').textContent = '';
   $('#auth').classList.add('on');
   $('#authMsg').textContent = msg || '';
   $('#who').textContent = '';
@@ -316,6 +320,7 @@ $('#signupForm').addEventListener('submit', async e => {
 
 $('#logout').addEventListener('click', async () => {
   await sb.auth.signOut();
+  try { localStorage.removeItem(KEY); } catch(e){}
   profile = null; role = 'viewer'; state = { members: [], tasks: [] };
   render(); showAuth('خدت خروج.');
 });
