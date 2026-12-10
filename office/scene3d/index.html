@@ -259,7 +259,7 @@ const LAYOUT = {
   prod: [[-12.8, 1.4], [-9.6, 1.4], [-6.4, 1.4], [-3.2, 1.4], [0, 1.4]],
   sales: [[-12.8, 5.4], [-9.6, 5.4], [-6.4, 5.4], [-3.2, 5.4], [0, 5.4]],
   ops: [[1.2, 5.6], [4.4, 5.6], [7.6, 5.6], [-0.4, 9.2], [2.8, 9.2]],
-  trade: [[-13.4, -8.6], [-9.4, -7.0], [-5.4, -8.6]]
+  trade: [[-14.6, -8.8], [-9.6, -6.4], [-4.6, -8.8]]
 };
 for (const dept of Object.keys(LAYOUT)) for (const [x, z] of LAYOUT[dept]) desk(x, z, dept);
 
@@ -841,6 +841,20 @@ function buildPeople() {
     boss.dept = 'ceo';
     boss.isBoss = true;
     boss.el.textContent = 'سيد — المدير التنفيذي';
+    /* executive look: navy suit + orange tie, different from the team's colours */
+    const navy = new THREE.MeshStandardMaterial({ color: 0x14213D, roughness: 0.7, metalness: 0.05 });
+    boss.root.traverse(o => {
+      if (!o.isMesh) return;
+      const nm = String((o.material && o.material.name) || '').toLowerCase();
+      if (nm === 'shirt' || nm === 'vest' || nm === 'pants') o.material = navy;
+    });
+    const chest = findBone(boss.root, ['Chest', 'Spine2', 'Spine1', 'Spine']);
+    if (chest) {
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.3, 0.045),
+        new THREE.MeshStandardMaterial({ color: 0xFF6A00, roughness: 0.55 }));
+      tie.position.set(0, 0.05, 0.15);
+      chest.add(tie);
+    }
   } catch (e) { console.warn('ceo spawn failed', e && e.message); }
   refreshTaskLabels();
 }
@@ -895,7 +909,7 @@ function tickWalk(dt) {
 
 /* ---------- camera + zones ---------- */
 const ZONES = {
-  all: { pos: new THREE.Vector3(7.6, 27.5, 32.0), look: new THREE.Vector3(5.2, 0.3, -0.4) },
+  all: { pos: new THREE.Vector3(0.6, 34.0, 42.0), look: new THREE.Vector3(0.6, 0.6, -0.6) },
   mgmt: { pos: new THREE.Vector3(-8.8, 6.0, 6.0), look: new THREE.Vector3(-8.8, 1.0, -3.2) },
   prod: { pos: new THREE.Vector3(-4.8, 5.6, 10.5), look: new THREE.Vector3(-4.8, 1.0, 1.2) },
   sales: { pos: new THREE.Vector3(-6.4, 8.0, 13.5), look: new THREE.Vector3(-6.4, 0.6, 5.2) },
@@ -1266,6 +1280,11 @@ setInterval(async () => { const ok = await loadData(); if (ok) refreshTaskLabels
 
 /* demo hooks for testing */
 window.__scene = scene;
+window.__cam = camera;
+window.__setCam = (px, py, pz, lx, ly, lz) => {
+  camTarget.pos.set(px, py, pz); camTarget.look.set(lx, ly, lz);
+  camera.position.set(px, py, pz); camera.lookAt(lx, ly, lz);
+};
 window.__desks = DESKS;
 window.__trade = TRADE_SCREENS;
 window.__demo = {
