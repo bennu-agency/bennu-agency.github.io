@@ -38,6 +38,8 @@ button{font-family:inherit;cursor:pointer}
 #tip em{display:block;color:var(--muted);font-style:normal;margin-top:2px}
 .tasklbl{position:fixed;transform:translate(-50%,-100%);background:rgba(24,20,17,.86);color:#fff;border-radius:6px;padding:1px 6px;font-size:9.5px;white-space:nowrap;pointer-events:none;z-index:5;display:none;max-width:190px;overflow:hidden;text-overflow:ellipsis}
 .tasklbl.on{display:block}
+body.hide-task .tasklbl{display:none!important}
+body.hide-task .tasklbl.hov{display:block!important}
 #ceoPanel{display:none;border:2px solid var(--orange)}
 #ceoPanel.on{display:block}
 #personPanel{display:none;border:2px solid var(--ink);bottom:104px;max-width:520px;inset-inline-start:9px;inset-inline-end:auto}
@@ -415,12 +417,33 @@ for (const dept of Object.keys(LAYOUT)) for (const [x, z] of LAYOUT[dept]) desk(
 const WALL_SLIDES = [];
 (function () {
   const tex = new THREE.TextureLoader();
+  function fitCanvas(img, w, h) {
+    const cw = 1440, ch = Math.round(1440 * h / w);
+    const c2 = document.createElement('canvas'); c2.width = cw; c2.height = ch;
+    const g2 = c2.getContext('2d');
+    g2.fillStyle = '#0E1220'; g2.fillRect(0, 0, cw, ch);
+    const k = Math.min(cw / img.width, ch / img.height);
+    const dw = Math.round(img.width * k), dh = Math.round(img.height * k);
+    g2.drawImage(img, Math.round((cw - dw) / 2), Math.round((ch - dh) / 2), dw, dh);
+    return c2;
+  }
   function panel(w, h, x, y, files, z) {
-    const mat = new THREE.MeshBasicMaterial({ map: tex.load('./media/' + files[0]) });
+    const mat = new THREE.MeshBasicMaterial({ color: 0x0E1220 });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
     m.position.set(x, y, z === undefined ? -11.24 : z);
     scene.add(m);
-    if (files.length > 1) WALL_SLIDES.push({ mat, files, i: 0 });
+    const setImg = file => {
+      const img = new Image();
+      img.onload = () => {
+        const t = new THREE.CanvasTexture(fitCanvas(img, w, h));
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        mat.map = t; mat.needsUpdate = true;
+      };
+      img.src = './media/' + file;
+    };
+    setImg(files[0]);
+    if (files.length > 1) WALL_SLIDES.push({ setImg, files, i: 0 });
     return m;
   }
   /* brand strip across the top of the wall */
@@ -445,8 +468,7 @@ const WALL_SLIDES = [];
   setInterval(() => {
     for (const sl of WALL_SLIDES) {
       sl.i = (sl.i + 1) % sl.files.length;
-      const next = tex.load('./media/' + sl.files[sl.i]);
-      sl.mat.map = next; sl.mat.needsUpdate = true;
+      sl.setImg(sl.files[sl.i]);
     }
   }, 7000);
 })();
@@ -916,7 +938,7 @@ const ZONES = {
   ops: { pos: new THREE.Vector3(4.4, 8.0, 14.5), look: new THREE.Vector3(4.4, 0.6, 5.4) },
   room: { pos: new THREE.Vector3(9.5, 7.0, 5.0), look: new THREE.Vector3(8.2, 0.8, -4.4) },
   ceo: { pos: new THREE.Vector3(6.0, 3.4, 9.4), look: new THREE.Vector3(11.0, 1.1, 4.6) },
-  trade: { pos: new THREE.Vector3(-9.6, 8.4, 5.4), look: new THREE.Vector3(-9.6, 1.8, -8.4) }
+  trade: { pos: new THREE.Vector3(-9.6, 11.5, 2.0), look: new THREE.Vector3(-9.6, 1.2, -8.6) }
 };
 let camTarget = { pos: ZONES.all.pos.clone(), look: ZONES.all.look.clone() };
 let zone = 'all';
@@ -925,6 +947,7 @@ function setZone(z) {
   camTarget.pos.copy(t.pos); camTarget.look.copy(t.look);
   document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.zone === z));
   document.getElementById('ceoPanel').classList.toggle('on', z === 'ceo');
+  document.body.classList.toggle('hide-task', z === 'all');
   agents.forEach(a => a.el.classList.toggle('on', z === 'all' ? false : a.dept === z));
 }
 document.querySelectorAll('.chip').forEach(c => c.onclick = () => setZone(c.dataset.zone));
@@ -1130,6 +1153,11 @@ function resetPos(a) {
   goTo(a, { x: home.x, z: home.z }, () => { a.root.rotation.y = a.homeRot; sitDown(a); });
   say(a.label + ' رجع مكتبه.');
 }
+renderer.domElement.addEventListener('pointermove', e => {
+  if (dragA) return;
+  const a = agentAt(e.clientX, e.clientY);
+  for (const x of agents) x.tl.classList.toggle('hov', x === a);
+});
 renderer.domElement.addEventListener('pointerdown', e => {
   const a = agentAt(e.clientX, e.clientY);
   if (!a) return;
