@@ -512,6 +512,7 @@ async function loadData() {
     if (m.error || t.error) return false;
     MEMBERS = m.data || []; ensureFullTeam();
     TASKS = t.data || [];
+    if (typeof buildPeople === 'function') buildPeople();
     return true;
   } catch (e) { return false; }
 }
