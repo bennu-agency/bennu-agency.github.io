@@ -54,6 +54,14 @@ main{padding:10px 12px 0;display:flex;flex-direction:column;gap:12px}
 .saved{font-size:11px;color:var(--muted);text-align:center;padding:4px 0 0}
 .toast{position:fixed;inset-inline:12px;bottom:14px;background:#241F1B;color:#fff;font-size:12.5px;padding:10px 12px;border-radius:12px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none}
 .toast.on{opacity:1;transform:none}
+.auth{position:fixed;inset:0;background:var(--cream);z-index:20;display:none;place-items:center;padding:20px}
+.auth.on{display:grid}
+.auth .box{width:100%;max-width:360px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(24,20,17,.08)}
+.auth h2{margin:0 0 6px;font-size:16px}
+.auth p{margin:0 0 14px;font-size:11.5px;color:var(--muted);line-height:1.7}
+.auth input{width:100%;height:40px;border-radius:11px;border:1.5px solid var(--line);padding:0 12px;margin-bottom:8px;background:#fff}
+.auth .btn{width:100%;margin-top:4px}
+.auth .msg{font-size:11.5px;color:#B04E00;margin-top:10px;min-height:16px;line-height:1.6}
 /* ---- desktop layout (wide screens) ---- */
 @media (min-width:900px){
   main{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:360px minmax(0,1fr);align-items:start;gap:16px;padding:14px 16px 0}
@@ -76,15 +84,28 @@ footer{font-size:10.5px;color:var(--muted);text-align:center;padding:14px 12px 0
 <header>
   <span class="logo">BENNU<b>.</b></span>
   <span class="sp"></span>
-  <span class="role">بتتصرف كـ
-    <select id="role">
-      <option value="owner">سيد — المالك</option>
-      <option value="manager">كريم — مدير</option>
-      <option value="member">سلمى — عضو</option>
-      <option value="viewer">مازن — مشاهد</option>
-    </select>
-  </span>
+  <span class="role" id="who"></span>
+  <button class="btn ghost" id="logout" style="display:none;height:30px;padding:0 10px;font-size:11.5px">خروج</button>
 </header>
+
+<div class="auth" id="auth">
+  <div class="box">
+    <h2>دخول لوحة BENNU</h2>
+    <p>اللوحة دي لفريق BENNU بس. سجّل دخول بحسابك عشان تشوف الشغل.</p>
+    <form id="loginForm">
+      <input id="lmail" type="email" placeholder="الإيميل" autocomplete="username">
+      <input id="lpass" type="password" placeholder="الباسورد" autocomplete="current-password">
+      <button class="btn" type="submit">دخول</button>
+    </form>
+    <form id="signupForm" style="display:none;margin-top:14px;border-top:1px dashed var(--line);padding-top:12px">
+      <p style="margin:0 0 8px">إنشاء حساب جديد</p>
+      <input id="smail" type="email" placeholder="الإيميل">
+      <input id="spass" type="password" placeholder="باسورد 8 حروف على الأقل">
+      <button class="btn ghost" type="submit">إنشاء</button>
+    </form>
+    <div class="msg" id="authMsg"></div>
+  </div>
+</div>
 
 <div class="banner">
   <b>بيانات تجريبية بالكامل.</b> الأسماء والتاسكات وهمية للعرض بس. اللوحة متزامنة بين الموبايل واللابتوب عن طريق سيرفر المشروع، ولو النت قطع بتكمل بنسخة محفوظة على الجهاز.
@@ -125,7 +146,11 @@ const KEY = 'bennu.demo.board.v1';
 const SB_URL = 'https://ncktwbgsyhrjsjjokxgn.supabase.co';
 const SB_KEY = 'sb_publishable_8AoWq0Zcr4Tf1oqcwaVK_Q_muivRWEV';
 const sb = (typeof supabase !== 'undefined' && supabase.createClient) ? supabase.createClient(SB_URL, SB_KEY) : null;
+window.__sb = sb;
 let online = false, lastSync = null, syncing = false;
+let state = { members: [], tasks: [] };
+let role = 'viewer';
+let profile = null;
 
 const ROLES = {
   owner:   { label:'المالك', can:{addMember:true,  assign:true,  moveAny:true,  approve:true } },
@@ -133,45 +158,25 @@ const ROLES = {
   member:  { label:'عضو',    can:{addMember:false, assign:false, moveAny:false, approve:false} },
   viewer:  { label:'مشاهد',  can:{addMember:false, assign:false, moveAny:false, approve:false} }
 };
-const ME = { owner:'m-owner', manager:'m-karim', member:'m-salma', viewer:'m-mazen' };
 const ST = { todo:'مطلوب', doing:'شغال عليه', review:'مراجعة', done:'خلص' };
-const STATUS_ORDER = ['todo','doing','review','done'];
 
-function seed(){
-  return {
-    members: [
-      { id:'m-owner', name:'سيد',  role:'owner'  },
-      { id:'m-karim', name:'كريم', role:'manager'},
-      { id:'m-salma', name:'سلمى', role:'member' },
-      { id:'m-mazen', name:'مازن', role:'viewer' }
-    ],
-    tasks: [
-      { id:'t1', title:'بانر إنستجرام — عرض رمضان', assignee:'m-salma', status:'doing',  updated:Date.now()-3600e3 },
-      { id:'t2', title:'خطة محتوى الأسبوع',          assignee:'m-karim', status:'review', updated:Date.now()-7200e3 }
-    ]
-  };
-}
+function cache(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
 function loadCache(){
   try { const raw = localStorage.getItem(KEY); if(!raw) return null; const d = JSON.parse(raw);
     if(!d || !Array.isArray(d.members) || !Array.isArray(d.tasks)) return null; return d;
   } catch(e){ return null; }
 }
-function cache(){
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
-}
-let state = loadCache() || seed();
-let role = 'owner';
 
 const $ = s => document.querySelector(s);
-const me = () => state.members.find(m => m.id === ME[role]);
-const can = k => !!(ROLES[role].can[k]);
+const myMember = () => (profile && profile.member_id) || '';
+const can = k => !!(ROLES[role] && ROLES[role].can[k]);
 const byId = id => state.members.find(m => m.id === id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 let toastT;
 function flash(msg){
   const t = $('#toast'); t.textContent = msg; t.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), 1800);
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), 2200);
 }
 
 async function pull(){
@@ -182,34 +187,31 @@ async function pull(){
       sb.from('tasks').select('id,title,assignee,status,updated')
     ]);
     if(m.error || t.error) throw new Error((m.error && m.error.message) || (t.error && t.error.message) || 'pull failed');
-    let members = m.data || [], tasks = t.data || [];
-    if(!members.length && !tasks.length){
-      const s = seed();
-      await sb.from('members').upsert(s.members, { onConflict:'id', ignoreDuplicates:true });
-      await sb.from('tasks').upsert(s.tasks, { onConflict:'id', ignoreDuplicates:true });
-      members = s.members; tasks = s.tasks;
-    }
-    state = { members, tasks: tasks.map(x => ({ id:x.id, title:x.title, assignee:x.assignee, status:x.status, updated: x.updated || 0 })) };
+    state = {
+      members: m.data || [],
+      tasks: (t.data || []).map(x => ({ id:x.id, title:x.title, assignee:x.assignee, status:x.status, updated: x.updated || 0 }))
+    };
     online = true; lastSync = Date.now(); cache();
     return true;
   } catch(e){ online = false; return false; }
 }
 
 async function push(table, row, mode){
-  if(!sb){ online = false; return false; }
+  if(!sb){ online = false; return { ok:false, err:'مفيش اتصال' }; }
   try {
     const q = (mode === 'update')
-      ? sb.from(table).update(row).eq('id', row.id)
-      : sb.from(table).upsert(row, { onConflict:'id' });
+      ? sb.from(table).update(row).eq('id', row.id).select('id')
+      : sb.from(table).insert(row).select('id');
     const res = await q;
     if(res.error) throw new Error(res.error.message);
+    if(!res.data || !res.data.length) throw new Error('السيرفر رفض التعديل (صلاحيات)');
     online = true; lastSync = Date.now();
-    return true;
-  } catch(e){ online = false; return false; }
+    return { ok:true };
+  } catch(e){ return { ok:false, err: e.message || 'رفض' }; }
 }
 
 async function refresh(rerender){
-  if(syncing) return;
+  if(syncing || !sb) return;
   syncing = true;
   const before = JSON.stringify(state);
   await pull();
@@ -218,13 +220,10 @@ async function refresh(rerender){
 }
 
 function paintSaved(){
-  const el = $('#saved');
-  if(!el) return;
+  const el = $('#saved'); if(!el) return;
   const stamp = lastSync ? new Date(lastSync).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}) : '—';
   const counts = `${state.members.length} أعضاء، ${state.tasks.length} تاسك`;
-  el.textContent = online
-    ? `متزامن بين الأجهزة — ${counts} — آخر مزامنة ${stamp}`
-    : `مش متزامن دلوقتي — نسخة محفوظة على الجهاز — ${counts}`;
+  el.textContent = online ? `متزامن بين الأجهزة — ${counts} — آخر مزامنة ${stamp}` : `مش متزامن دلوقتي — ${counts}`;
   document.body.dataset.sync = online ? 'online' : 'offline';
 }
 
@@ -235,14 +234,14 @@ function render(){
   $('#members').innerHTML = state.members.map(m => `
     <div class="member">
       <span class="av">${esc(m.name.slice(0,1))}</span>
-      <span class="nm">${esc(m.name)}${m.id === ME[role] ? ' <span class="tag">(أنت)</span>' : ''}</span>
+      <span class="nm">${esc(m.name)}${m.id === myMember() ? ' <span class="tag">(أنت)</span>' : ''}</span>
       <span class="tag ${m.role}">${ROLES[m.role] ? ROLES[m.role].label : m.role}</span>
     </div>`).join('') || '<div class="empty">مفيش أعضاء.</div>';
 
   const assignable = can('assign');
   $('#tasks').innerHTML = state.tasks.map(t => {
     const owner = byId(t.assignee);
-    const mine = t.assignee === ME[role];
+    const mine = t.assignee === myMember();
     const canMove = can('moveAny') || (mine && role === 'member');
     const opts = state.members.map(m =>
       `<option value="${m.id}" ${m.id === t.assignee ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
@@ -264,13 +263,62 @@ function render(){
   }).join('') || '<div class="empty">مفيش تاسكات.</div>';
 
   $('#addMember').style.display = can('addMember') ? 'flex' : 'none';
-  $('#addTask').style.display = (role === 'viewer') ? 'none' : 'flex';
-  $('#role').value = role;
+  $('#addTask').style.display = (role === 'viewer' || !profile) ? 'none' : 'flex';
   paintSaved();
   document.body.dataset.role = role;
 }
 
-$('#role').addEventListener('change', e => { role = e.target.value; render(); flash('بقيت: ' + ROLES[role].label); });
+function showAuth(msg){
+  $('#auth').classList.add('on');
+  $('#authMsg').textContent = msg || '';
+  $('#who').textContent = '';
+  $('#logout').style.display = 'none';
+}
+function hideAuth(){ $('#auth').classList.remove('on'); }
+
+async function afterLogin(){
+  if(!sb) return;
+  const res = await sb.auth.getUser();
+  const user = res && res.data && res.data.user;
+  if(!user){ showAuth(); return; }
+  const pr = await sb.from('profiles').select('role,member_id,email').eq('id', user.id).maybeSingle();
+  if(pr.error || !pr.data){ showAuth('الحساب ده مش مربوط بصلاحية على اللوحة.'); return; }
+  profile = pr.data; role = profile.role || 'viewer';
+  $('#who').textContent = ROLES[role] ? ROLES[role].label : role;
+  $('#who').title = profile.email || '';
+  $('#logout').style.display = 'inline-block';
+  hideAuth();
+  await pull(); render();
+}
+
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#lmail').value.trim(), pass = $('#lpass').value;
+  if(!email || !pass){ $('#authMsg').textContent = 'اكتب الإيميل والباسورد'; return; }
+  $('#authMsg').textContent = 'بيدخل...';
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if(error){ $('#authMsg').textContent = 'الدخول فشل: ' + error.message; return; }
+  $('#lpass').value = '';
+  $('#authMsg').textContent = '';
+  await afterLogin();
+});
+
+$('#signupForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#smail').value.trim(), pass = $('#spass').value;
+  if(!email || !pass){ $('#authMsg').textContent = 'اكتب الإيميل والباسورد'; return; }
+  const { data, error } = await sb.auth.signUp({ email, password: pass });
+  if(error){ $('#authMsg').textContent = 'الإنشاء فشل: ' + error.message; return; }
+  $('#spass').value = '';
+  if(data && data.session){ $('#authMsg').textContent = 'اتعمل الحساب.'; await afterLogin(); }
+  else { $('#authMsg').textContent = 'اتعمل الحساب — مستني تأكيد الإيميل.'; }
+});
+
+$('#logout').addEventListener('click', async () => {
+  await sb.auth.signOut();
+  profile = null; role = 'viewer'; state = { members: [], tasks: [] };
+  render(); showAuth('خدت خروج.');
+});
 
 $('#addMember').addEventListener('submit', async e => {
   e.preventDefault();
@@ -278,12 +326,10 @@ $('#addMember').addEventListener('submit', async e => {
   const name = $('#mname').value.trim();
   if(!name){ flash('اكتب اسم'); return; }
   const row = { id:'m-' + Date.now().toString(36), name, role: $('#mrole').value };
-  state.members.push(row);
+  const r = await push('members', row, 'insert');
+  if(!r.ok){ flash('السيرفر رفض: ' + r.err); return; }
   $('#mname').value = '';
-  cache(); render();
-  const ok = await push('members', row, 'upsert');
-  flash(ok ? 'اتضاف ' + name + ' — متزامن' : 'اتضاف ' + name + ' — على الجهاز بس');
-  paintSaved();
+  await refresh(true); flash('اتضاف ' + name);
 });
 
 $('#addTask').addEventListener('submit', async e => {
@@ -291,13 +337,11 @@ $('#addTask').addEventListener('submit', async e => {
   if(role === 'viewer'){ flash('المشاهد مايضيفش'); return; }
   const title = $('#ttitle').value.trim();
   if(!title){ flash('اكتب عنوان'); return; }
-  const row = { id:'t-' + Date.now().toString(36), title, assignee: ME[role], status:'todo', updated: Date.now() };
-  state.tasks.push(row);
+  const row = { id:'t-' + Date.now().toString(36), title, assignee: myMember() || null, status:'todo', updated: Date.now() };
+  const r = await push('tasks', row, 'insert');
+  if(!r.ok){ flash('السيرفر رفض: ' + r.err); return; }
   $('#ttitle').value = '';
-  cache(); render();
-  const ok = await push('tasks', row, 'upsert');
-  flash(ok ? 'اتضاف تاسك — متزامن' : 'اتضاف تاسك — على الجهاز بس');
-  paintSaved();
+  await refresh(true); flash('اتضاف تاسك');
 });
 
 $('#tasks').addEventListener('click', async e => {
@@ -307,15 +351,12 @@ $('#tasks').addEventListener('click', async e => {
   if(!t) return;
   const act = b.dataset.act;
   if(act === 'to-done' && !can('approve')){ flash('الاعتماد للمالك أو المدير'); return; }
-  if(act === 'to-review' && !(can('moveAny') || t.assignee === ME[role])){ flash('التاسك مش مسند ليك'); return; }
   const next = { 'to-doing':'doing', 'to-review':'review', 'to-done':'done' }[act];
-  if(next){
-    t.status = next; t.updated = Date.now();
-    cache(); render();
-    const ok = await push('tasks', { id:t.id, status:t.status, updated:t.updated }, 'update');
-    flash(ST[next] + (ok ? ' — متزامن' : ' — على الجهاز بس'));
-    paintSaved();
-  }
+  if(!next) return;
+  const upd = { id: t.id, status: next, updated: Date.now() };
+  const r = await push('tasks', upd, 'update');
+  if(!r.ok){ flash('السيرفر رفض: ' + r.err); return; }
+  await refresh(true); flash('بقى: ' + ST[next]);
 });
 
 $('#tasks').addEventListener('change', async e => {
@@ -323,26 +364,35 @@ $('#tasks').addEventListener('change', async e => {
   if(!s) return;
   if(!can('assign')){ flash('الإسناد للمالك أو المدير'); return; }
   const card = s.closest('.task'); const t = state.tasks.find(x => x.id === card.dataset.id);
-  t.assignee = s.value; t.updated = Date.now();
-  cache(); render();
-  const ok = await push('tasks', { id:t.id, assignee:t.assignee, updated:t.updated }, 'update');
-  flash('اتسند لـ ' + (byId(t.assignee) ? byId(t.assignee).name : '—') + (ok ? ' — متزامن' : ' — على الجهاز بس'));
-  paintSaved();
+  const upd = { id: t.id, assignee: s.value, updated: Date.now() };
+  const r = await push('tasks', upd, 'update');
+  if(!r.ok){ flash('السيرفر رفض: ' + r.err); return; }
+  await refresh(true); flash('اتسند');
 });
 
+if(location.search.indexOf('signup=1') > -1) $('#signupForm').style.display = 'block';
+
 render();
-pull().then(() => render());
-setInterval(() => refresh(true), 8000);
-document.addEventListener('visibilitychange', () => { if(!document.hidden) refresh(true); });
-window.addEventListener('focus', () => refresh(true));
+if(!sb){ showAuth('مفيش اتصال بالسيرفر دلوقتي.'); }
+else {
+  const cached = loadCache();
+  if(cached){ state = cached; render(); }
+  sb.auth.getSession().then(res => {
+    const s = res && res.data && res.data.session;
+    if(s) afterLogin(); else showAuth();
+  });
+  setInterval(() => { if(profile) refresh(true); }, 8000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden && profile) refresh(true); });
+  window.addEventListener('focus', () => { if(profile) refresh(true); });
+}
 
 window.__board = {
   state: () => JSON.parse(JSON.stringify(state)),
   role: () => role,
-  setRole: r => { role = r; render(); },
-  storage: () => localStorage.getItem(KEY),
+  who: () => profile && profile.email,
   sync: () => ({ online, lastSync }),
-  refresh: () => refresh(true)
+  refresh: () => refresh(true),
+  logout: async () => { await sb.auth.signOut(); location.reload(); }
 };
 window.__ready = true;
 </script>
