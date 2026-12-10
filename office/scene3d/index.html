@@ -546,7 +546,7 @@ function buildPeople() {
       try { a = spawn(m, i, DESKS.indexOf(own), models[(j + k) % models.length]); }
       catch (err) { console.warn('spawn failed', models[(j + k) % models.length], err && err.message); a = null; }
     }
-    if (!a) continue;
+    if (!a) return;
     /* mouse prop next to the keyboard */
     const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.18), mat(C.dark));
     mouse.position.set(own.chairPos.x - own.rot * 0, 0.83, own.chairPos.z);
