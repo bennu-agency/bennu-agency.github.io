@@ -214,7 +214,7 @@ function desk(x, z, dept, rot = 0) {
   box(2.4, 0.09, 0.07, mat(C.orange), 0, 0.72, 0.6, g);        // orange trim on front edge
   /* monitor: dark screen facing the person (+z) */
   box(1.06, 0.62, 0.05, mat(0x14161C, { roughness: 0.35 }), 0, 1.18, -0.42, g);
-  box(0.94, 0.5, 0.02, mat(0x0C1220, { emissive: 0x2A3A5A, emissiveIntensity: 0.55 }), 0, 1.18, -0.39, g);
+  const scr = box(0.94, 0.5, 0.02, mat(0x0C1220, { emissive: 0x2A3A5A, emissiveIntensity: 0.55 }), 0, 1.18, -0.39, g);
   box(0.1, 0.34, 0.1, mat(0x14161C), 0, 0.97, -0.42, g);
   box(0.36, 0.03, 0.22, mat(0x14161C), 0, 0.81, -0.42, g);
   /* keyboard + mouse on the desk, in front of the person */
@@ -231,7 +231,7 @@ function desk(x, z, dept, rot = 0) {
   const seat = new THREE.Vector3(x, 0, z);
   const wp = new THREE.Vector3(0, 0, 0.95).applyAxisAngle(new THREE.Vector3(0, 1, 0), R).add(seat);
   const facing = rot; // character faces the camera, screen in front of them
-  DESKS.push({ x, z, dept, chairPos: wp, rot: facing });
+  DESKS.push({ x, z, dept, chairPos: wp, rot: facing, screen: scr });
   return g;
 }
 const LAYOUT = {
@@ -250,10 +250,10 @@ for (const dept of Object.keys(LAYOUT)) for (const [x, z] of LAYOUT[dept]) desk(
   const screens = td.map(d => {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 288;
     const tex = new THREE.CanvasTexture(cv);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.56), new THREE.MeshBasicMaterial({ map: tex }));
-    const mx = 2 * d.x - d.chairPos.x, mz = 2 * d.z - d.chairPos.z;
-    m.position.set(mx, 1.2, mz + (d.z < d.chairPos.z ? -0.06 : 0.06));
-    scene.add(m);
+    if (d.screen) {
+      d.screen.material = new THREE.MeshBasicMaterial({ map: tex });
+      d.screen.scale.set(1.06, 1.0, 1);
+    }
     const series = [];
     let p = 100;
     for (let i = 0; i < 30; i++) { p += (Math.random() - 0.48) * 7; series.push(p); }
