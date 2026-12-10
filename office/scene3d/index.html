@@ -734,6 +734,7 @@ function buildPeople() {
     scene.add(mouse);
     a.mouse = mouse;
     a.mouseHome = mouse.position.clone();
+    a.dept = dept;
     a.homePos = { x: own.chairPos.x, z: own.chairPos.z };
     a.homeRot = a.root.rotation.y;
     const saved = readPos()[m.id];
