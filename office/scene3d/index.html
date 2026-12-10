@@ -136,6 +136,7 @@ const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
 
 /* lights */
 const hemi = new THREE.HemisphereLight(0xfff6ec, 0xd9c3ab, 1.05); scene.add(hemi);
+const ambient = new THREE.AmbientLight(0xffffff, 0.25); scene.add(ambient);
 const sun = new THREE.DirectionalLight(0xfff2e2, 1.6);
 sun.position.set(-9, 16, 11); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -283,7 +284,7 @@ function applyTheme(name) {
     const key = THEME_KEYS[o.userData.baseHex];
     if (key) o.material.color.setHex(t[key]);
   });
-  hemi.intensity = t.hemi; sun.intensity = t.sun;
+  hemi.intensity = t.hemi; sun.intensity = t.sun; if (typeof ambient !== 'undefined') ambient.intensity = (name === 'neon' ? 1.5 : 0.25);
   const neon = scene.getObjectByName('neon');
   if (neon) neon.visible = (name === 'neon');
   scene.traverse(o => {
