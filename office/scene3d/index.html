@@ -428,7 +428,7 @@ const WALL_SLIDES = [];
     return c2;
   }
   function panel(w, h, x, y, files, z) {
-    const mat = new THREE.MeshBasicMaterial({ color: 0x0E1220 });
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
     m.position.set(x, y, z === undefined ? -11.24 : z);
     scene.add(m);
