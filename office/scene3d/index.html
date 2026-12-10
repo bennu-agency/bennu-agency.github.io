@@ -231,7 +231,7 @@ function desk(x, z, dept, rot = 0) {
   const seat = new THREE.Vector3(x, 0, z);
   const wp = new THREE.Vector3(0, 0, 0.95).applyAxisAngle(new THREE.Vector3(0, 1, 0), R).add(seat);
   const facing = rot; // character faces the camera, screen in front of them
-  DESKS.push({ x, z, dept, chairPos: wp, rot: facing, screen: scr });
+  DESKS.push({ x, z, dept, chairPos: wp, rot: facing, screen: scr, group: g });
   return g;
 }
 const LAYOUT = {
@@ -250,10 +250,11 @@ for (const dept of Object.keys(LAYOUT)) for (const [x, z] of LAYOUT[dept]) desk(
   const screens = td.map(d => {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 288;
     const tex = new THREE.CanvasTexture(cv);
-    if (d.screen) {
-      d.screen.material = new THREE.MeshBasicMaterial({ map: tex });
-      d.screen.scale.set(1.06, 1.0, 1);
-    }
+    /* a bigger trading monitor standing above the desk */
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.86), new THREE.MeshBasicMaterial({ map: tex }));
+    plane.position.set(0, 1.5, -0.42);
+    d.group.add(plane);
+    if (d.screen) d.screen.material = new THREE.MeshBasicMaterial({ color: 0x0A0E16 });
     const series = [];
     let p = 100;
     for (let i = 0; i < 30; i++) { p += (Math.random() - 0.48) * 7; series.push(p); }
