@@ -20,7 +20,9 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:'Alexandria',system-u
 .spacer{flex:1}
 .chips{display:flex;gap:5px;overflow:auto;max-width:72vw}
 @media (max-width:640px){
-  .chips{flex-wrap:wrap;overflow:visible;max-width:calc(100vw - 150px);gap:4px;justify-content:flex-end}
+  .top{flex-wrap:wrap;row-gap:6px}
+  .top .spacer{display:none}
+  .chips{order:9;width:100%;max-width:none;flex-wrap:wrap;overflow:visible;gap:4px;justify-content:flex-start}
   .chip{font-size:9.5px;padding:3px 7px;border-width:1px}
 }
 .chip{font-family:inherit;font-size:11px;padding:5px 9px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--muted);white-space:nowrap;cursor:pointer}
