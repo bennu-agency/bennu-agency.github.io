@@ -280,7 +280,10 @@ for (const dept of Object.keys(LAYOUT)) for (const [x, z] of LAYOUT[dept]) desk(
   g.fillText('تيم التداول', 384, 92);
   g.fillStyle = '#FF6A00'; g.font = 'bold 30px Arial'; g.fillText('T R A D I N G', 384, 140);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }));
-  sign.position.set(-9.6, 3.55, -11.2); scene.add(sign);
+  /* hanging sign over the trading corner */
+  sign.position.set(-9.6, 3.95, -6.0); scene.add(sign);
+  box(0.03, 0.55, 0.03, mat(0x2A2E36), -10.6, 4.55, -6.0);
+  box(0.03, 0.55, 0.03, mat(0x2A2E36), -8.6, 4.55, -6.0);
 })();
 
 /* wall decor: bookshelf (left) + city screen (back) */
