@@ -265,6 +265,10 @@ for (const dept of Object.keys(LAYOUT)) for (const [x, z] of LAYOUT[dept]) desk(
 
 /* ---------- decor pass: rugs, partitions, ceiling lights, signs, extra rooms ---------- */
 (function () {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(0xE85D00));
+  m.rotation.x = -Math.PI / 2; m.position.set(11.6, 0.05, 5.1); scene.add(m);
+})();
+(function () {
   const glass = new THREE.MeshStandardMaterial({ color: 0xE6F4F8, transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0, depthWrite: false });
   const frame = mat(0xC9CFD8);
 
@@ -794,7 +798,7 @@ function buildPeople() {
   clearAgents();
   if (!DESKS.some(d => d.dept === 'ceo')) {
     DESKS.push({ x: CEO_CHAIR.x, z: CEO_CHAIR.z, dept: 'ceo',
-      chairPos: new THREE.Vector3(CEO_CHAIR.x, 0, CEO_CHAIR.z), rot: Math.PI, group: null });
+      chairPos: new THREE.Vector3(CEO_CHAIR.x, 0, CEO_CHAIR.z), rot: 0, group: null });
   }
   const list = MEMBERS.length ? MEMBERS : [{ id: 'm-owner', name: 'سيد', role: 'owner' }];
   const capped = list.slice(0, Math.min(list.length, 24));
