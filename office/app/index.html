@@ -54,6 +54,7 @@ main{padding:10px 12px 0;display:flex;flex-direction:column;gap:12px}
 .saved{font-size:11px;color:var(--muted);text-align:center;padding:4px 0 0}
 .toast{position:fixed;inset-inline:12px;bottom:14px;background:#241F1B;color:#fff;font-size:12.5px;padding:10px 12px;border-radius:12px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none}
 .toast.on{opacity:1;transform:none}
+.navbtn{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:10px;border:1.5px solid var(--ink);background:var(--orange);color:#fff;font-weight:700;font-size:12px;text-decoration:none;box-shadow:0 2px 0 var(--ink)}
 .auth{position:fixed;inset:0;background:var(--cream);z-index:20;display:none;place-items:center;padding:20px}
 .auth.on{display:grid}
 .auth .box{width:100%;max-width:360px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(24,20,17,.08)}
@@ -86,6 +87,7 @@ footer{font-size:10.5px;color:var(--muted);text-align:center;padding:14px 12px 0
 <header>
   <span class="logo">BENNU<b>.</b></span>
   <span class="sp"></span>
+  <a class="navbtn" id="officeBtn" href="../scene3d/">المكتب</a>
   <span class="role" id="who"></span>
   <button class="btn ghost" id="logout" style="display:none;height:30px;padding:0 10px;font-size:11.5px">خروج</button>
 </header>

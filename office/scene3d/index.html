@@ -31,12 +31,17 @@ button{font-family:inherit;cursor:pointer}
 .hint{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.5}
 .ans{display:none;margin-top:6px;font-size:12px;line-height:1.55;background:#FFF7F0;border:1px solid #FFE0C7;border-radius:10px;padding:6px 8px}
 .ans.show{display:block}
+.navbtn{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:11px;border:2px solid #241F1B;background:var(--orange);color:#fff;font-weight:700;font-size:12.5px;text-decoration:none;box-shadow:0 3px 0 #241F1B}
+#gate{position:fixed;inset:0;z-index:50;background:var(--cream);display:grid;place-items:center;font-size:13px;color:var(--muted);gap:8px}
+#gate b{color:var(--orange);font-size:20px}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="gate"><b>BENNU.</b><span>بنتأكد من حسابك…</span></div>
 <div class="top">
   <span class="logo">BENNU<b>.</b></span>
+  <a class="navbtn" id="toBoard" href="../app/">اللوحة</a>
   <div class="spacer"></div>
   <div class="chips" id="chips">
     <button class="chip on" data-zone="all">الكل</button>
@@ -57,6 +62,22 @@ button{font-family:inherit;cursor:pointer}
   <div class="hint" id="hint">دوس على أي شخص واتكلم معاه. جرّب: «قوم»، «اقعد»، «تعال»، «اجتماع».</div>
   <div class="ans" id="ans"></div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+(function(){
+  var gate = document.getElementById('gate');
+  function open(){ if(gate) gate.style.display = 'none'; }
+  try {
+    if(!window.supabase || !supabase.createClient){ open(); return; }
+    var sb = supabase.createClient('https://ncktwbgsyhrjsjjokxgn.supabase.co','sb_publishable_8AoWq0Zcr4Tf1oqcwaVK_Q_muivRWEV');
+    sb.auth.getSession().then(function(r){
+      var s = r && r.data && r.data.session;
+      if(!s){ location.replace('../app/'); return; }
+      open();
+    }).catch(open);
+  } catch(e){ open(); }
+})();
+</script>
 <script type="importmap">
 { "imports": { "three": "./three.module.js", "three/addons/": "./jsm/" } }
 </script>
@@ -67,9 +88,10 @@ import { clone as skeletonClone } from './jsm/utils/SkeletonUtils.js';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xFBF3EA);
-const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
+const LOW = window.innerWidth < 820 || (navigator.hardwareConcurrency || 8) <= 4;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: !LOW });
+renderer.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1.25 : 2));
+renderer.shadowMap.enabled = !LOW;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
 
