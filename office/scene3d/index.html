@@ -223,7 +223,7 @@ function desk(x, z, dept, rot = 0) {
   return g;
 }
 const LAYOUT = {
-  mgmt: [[-10.4, -3.4], [-7.2, -3.4]],
+  mgmt: [[-10.4, -3.4], [-7.2, -3.4], [-4.0, -3.4]],
   prod: [[-9.6, 1.4], [-6.4, 1.4], [-3.2, 1.4], [0, 1.4]],
   sales: [[-9.6, 5.4], [-6.4, 5.4], [-3.2, 5.4]],
   ops: [[1.2, 5.6], [4.4, 5.6], [7.6, 5.6]]
@@ -533,7 +533,7 @@ function clearAgents() {
 function buildPeople() {
   clearAgents();
   const list = MEMBERS.length ? MEMBERS : [{ id: 'm-owner', name: 'سيد', role: 'owner' }];
-  const capped = LOW ? list.slice(0, 6) : list.slice(0, 12);
+  const capped = list.slice(0, Math.min(list.length, LOW ? 8 : 13));
   const picked = {};
   capped.forEach((m, i) => {
     const dept = DEPTS[i % DEPTS.length];
