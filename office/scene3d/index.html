@@ -253,6 +253,7 @@ for (const dept of Object.keys(LAYOUT)) for (const [x, z] of LAYOUT[dept]) desk(
     /* a bigger trading monitor standing above the desk */
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.52), new THREE.MeshBasicMaterial({ map: tex }));
     plane.position.set(0, 1.18, -0.355);
+    plane.rotation.y = Math.PI;
     d.group.add(plane);
     if (d.screen) d.screen.material = new THREE.MeshBasicMaterial({ color: 0x0A0E16 });
     const series = [];
