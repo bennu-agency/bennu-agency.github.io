@@ -78,6 +78,7 @@ button{font-family:inherit;cursor:pointer}
     <b id="pName" style="font-size:13px">—</b>
     <span class="tag" id="pRole"></span>
     <div class="spacer"></div>
+    <button class="chip" id="pReset">رجّعه لمكتبه</button>
     <button class="chip" id="pClose">إغلاق</button>
   </div>
   <div id="pTasks"></div>
@@ -196,7 +197,8 @@ for (let i = 0; i < 6; i++) {
 const SEAT_H = 0.44;              // chair cushion top; characters sit on this line
 const DESKS = [];
 function desk(x, z, dept, rot = 0) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
+  const R = rot + Math.PI;
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = R; scene.add(g);
   box(2.6, 0.1, 1.3, mat(0xF7F8FA), 0, 0.76, 0, g);            // white top
   box(0.14, 0.76, 1.2, mat(0x2A2E36), -1.2, 0.38, 0, g);       // dark legs
   box(0.14, 0.76, 1.2, mat(0x2A2E36), 1.2, 0.38, 0, g);
@@ -219,8 +221,8 @@ function desk(x, z, dept, rot = 0) {
   box(0.7, 0.06, 0.12, mat(0x555049), 0, 0.05, 0, chair);
   box(0.12, 0.06, 0.7, mat(0x555049), 0, 0.05, 0, chair);
   const seat = new THREE.Vector3(x, 0, z);
-  const wp = new THREE.Vector3(0, 0, 0.95).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot).add(seat);
-  const facing = rot + Math.PI; // character looks toward -z of desk (screen)
+  const wp = new THREE.Vector3(0, 0, 0.95).applyAxisAngle(new THREE.Vector3(0, 1, 0), R).add(seat);
+  const facing = rot; // character faces the camera, screen in front of them
   DESKS.push({ x, z, dept, chairPos: wp, rot: facing });
   return g;
 }
@@ -250,6 +252,47 @@ for (const dept of Object.keys(LAYOUT)) for (const [x, z] of LAYOUT[dept]) desk(
     const w = 0.16 + (i % 3) * 0.06, h = 0.4 + ((i * 13) % 9) * 0.16;
     box(w, h, 0.06, mat(0x141C2E, { emissive: 0x2A5A8A, emissiveIntensity: 0.5 }), -2.3 + i * 0.12, -1.1 + h / 2, 0.06, city);
   }
+})();
+
+/* BENNU wall: brand posters + work wall */
+(function () {
+  function poster(w, h, draw, x, y, z) {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * h / w);
+    draw(cv.getContext('2d'), cv.width, cv.height);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }));
+    m.position.set(x, y, z); scene.add(m); return m;
+  }
+  /* big BENNU brand poster */
+  poster(3.0, 1.7, (g, W, H) => {
+    g.fillStyle = '#141821'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#FF6A00'; g.fillRect(0, H - 26, W, 26);
+    g.fillStyle = '#FFFFFF'; g.font = 'bold 76px Arial'; g.textAlign = 'center';
+    g.fillText('BENNU', W / 2, H / 2 - 6);
+    g.fillStyle = '#FF6A00'; g.font = 'bold 26px Arial';
+    g.fillText('A G E N C Y', W / 2, H / 2 + 48);
+  }, -3.2, 3.5, -8.7);
+  /* social work wall: 4 mini screenshots */
+  poster(3.4, 2.0, (g, W, H) => {
+    g.fillStyle = '#0F1319'; g.fillRect(0, 0, W, H);
+    const cols = ['#FF6A00', '#2B6CB0', '#1F9D55', '#9B59B6'];
+    for (let i = 0; i < 4; i++) {
+      const x = 18 + (i % 2) * (W / 2), y = 16 + Math.floor(i / 2) * (H / 2);
+      g.fillStyle = cols[i]; g.fillRect(x, y, W / 2 - 34, H / 2 - 30);
+      g.fillStyle = 'rgba(255,255,255,0.75)';
+      g.fillRect(x + 10, y + 12, W / 2 - 54, 8);
+      g.fillRect(x + 10, y + 28, W / 2 - 84, 8);
+      g.fillRect(x + 10, y + 44, W / 2 - 64, 8);
+    }
+  }, 2.6, 2.0, -8.7);
+  /* stats board */
+  poster(2.2, 1.3, (g, W, H) => {
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#FF6A00'; g.fillRect(0, 0, W, 14);
+    g.fillStyle = '#141821'; g.font = 'bold 34px Arial'; g.textAlign = 'right';
+    g.fillText('شغل الأجنسي', W - 20, 66);
+    g.font = '24px Arial'; g.fillStyle = '#5B6472';
+    g.fillText('حملات · مونتاج · محتوى', W - 20, 108);
+  }, -7.4, 3.4, -8.7);
 })();
 
 /* plants */
@@ -364,7 +407,7 @@ const CEO_CHAIR = { x: 12.35, z: 5.1 };
   box(0.16, 1.0, 0.9, W, 9.3, 3.1, CEO_DOOR_Z);
   box(0.16, 3.6, 7.2, W, 12.9, 1.8, 5.0);
   box(3.6, 3.6, 0.16, W, 11.1, 1.8, 1.4);
-  box(3.6, 3.6, 0.16, W, 11.1, 1.8, 8.6);
+  /* front wall left open so the camera can see inside the CEO office */
   /* door frame + open door */
   box(0.22, 2.7, 0.12, mat(C.dark), 9.3, 1.35, CEO_DOOR_Z - 0.62);
   box(0.22, 2.7, 0.12, mat(C.dark), 9.3, 1.35, CEO_DOOR_Z + 0.62);
@@ -389,6 +432,17 @@ const CEO_CHAIR = { x: 12.35, z: 5.1 };
   g2.fillText('CEO OFFICE', 256, 64);
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.38), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }));
   plate.position.set(9.22, 2.95, CEO_DOOR_Z); plate.rotation.y = -Math.PI / 2; scene.add(plate);
+  /* big plaque facing the camera */
+  const cv2 = document.createElement('canvas'); cv2.width = 1024; cv2.height = 256;
+  const g3 = cv2.getContext('2d');
+  g3.fillStyle = '#FF6A00'; g3.fillRect(0, 0, 1024, 256);
+  g3.fillStyle = '#FFFFFF'; g3.font = 'bold 92px Arial'; g3.textAlign = 'center'; g3.textBaseline = 'middle';
+  g3.fillText('مكتب سيد', 512, 100);
+  g3.font = 'bold 44px Arial'; g3.fillText('CEO OFFICE', 512, 190);
+  const big = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv2) }));
+  big.position.set(11.1, 3.1, 8.62); scene.add(big);
+  /* chair behind the desk, facing the camera */
+  box(0.7, 0.1, 0.7, mat(0x2A2E36), 11.75, 0.46, CEO_DOOR_Z - 0.95);
 })();
 
 /* ---------- data from the board (Supabase) ---------- */
@@ -535,7 +589,7 @@ function clearAgents() {
 function buildPeople() {
   clearAgents();
   const list = MEMBERS.length ? MEMBERS : [{ id: 'm-owner', name: 'سيد', role: 'owner' }];
-  const capped = list.slice(0, Math.min(list.length, LOW ? 8 : 13));
+  const capped = list.slice(0, Math.min(list.length, 13));
   const picked = {};
   capped.forEach((m, i) => {
     const dept = DEPTS[i % DEPTS.length];
@@ -555,6 +609,10 @@ function buildPeople() {
     scene.add(mouse);
     a.mouse = mouse;
     a.mouseHome = mouse.position.clone();
+    a.homePos = { x: own.chairPos.x, z: own.chairPos.z };
+    a.homeRot = a.root.rotation.y;
+    const saved = readPos()[m.id];
+    if (saved) { a.root.position.set(saved.x, a.root.position.y, saved.z); a.deskLeft = true; }
   });
   refreshTaskLabels();
 }
@@ -729,7 +787,33 @@ function agentAt(clientX, clientY) {
   let o = hit.object; while (o && !agents.find(a => a.root === o)) o = o.parent;
   return agents.find(x => x.root === o) || null;
 }
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!dragA) return;
+  const a = dragA, moved = dragMoved;
+  dragA = null; dragMoved = false;
+  if (!moved) return;
+  const p = groundPoint(e.clientX, e.clientY) || { x: a.root.position.x, z: a.root.position.z };
+  goTo(a, { x: p.x, z: p.z }, () => { sitDown(a); savePos(a); });
+  savePos(a);
+  say('اتنقل ' + a.label + '. دوس «رجّعه لمكتبه» لو عايز ترجعه.');
+});
+renderer.domElement.addEventListener('pointercancel', () => { dragA = null; dragMoved = false; });
 renderer.domElement.addEventListener('pointermove', e => {
+  if (dragA) {
+    const dx = e.clientX - dragFrom.x, dy = e.clientY - dragFrom.y;
+    if (!dragMoved && Math.hypot(dx, dy) > 8) {
+      dragMoved = true; tip.classList.remove('on');
+      dragA.path = []; dragA.state = 'idle'; clearTimeout(dragA.timer);
+    }
+    if (dragMoved) {
+      const p = groundPoint(e.clientX, e.clientY);
+      if (p) {
+        dragA.root.position.set(p.x, 0.02, p.z);
+        dragA.root.rotation.y = Math.atan2(camera.position.x - p.x, camera.position.z - p.z);
+      }
+      return;
+    }
+  }
   if (e.pointerType === 'touch') return;
   const a = agentAt(e.clientX, e.clientY);
   if (!a) { tip.classList.remove('on'); renderer.domElement.style.cursor = 'default'; return; }
@@ -776,11 +860,34 @@ document.getElementById('in').addEventListener('keydown', e => { if (e.key === '
 document.getElementById('meet').onclick = () => command('اجتماع');
 document.getElementById('mic').onclick = () => { say('المايك محتاج HTTPS وSafari على iPhone. اكتب دلوقتي والكتابة شغالة.'); };
 
-/* tap pick */
+/* drag characters: pick, drag, drop, remember */
 const ray = new THREE.Raycaster(); const ptr = new THREE.Vector2();
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const gRay = new THREE.Raycaster(); const gPt = new THREE.Vector3(); const gVec = new THREE.Vector2();
+function groundPoint(cx, cy) {
+  gVec.x = (cx / innerWidth) * 2 - 1; gVec.y = -(cy / innerHeight) * 2 + 1;
+  gRay.setFromCamera(gVec, camera);
+  return gRay.ray.intersectPlane(groundPlane, gPt) ? { x: gPt.x, z: gPt.z } : null;
+}
+let dragA = null, dragFrom = null, dragMoved = false;
+function posKey() { return 'bennu.pos.v1'; }
+function readPos() { try { return JSON.parse(localStorage.getItem(posKey()) || '{}'); } catch (e) { return {}; } }
+function savePos(a) {
+  const all = readPos(); all[a.memberId] = { x: Math.round(a.root.position.x * 100) / 100, z: Math.round(a.root.position.z * 100) / 100 };
+  try { localStorage.setItem(posKey(), JSON.stringify(all)); } catch (e) {}
+}
+function resetPos(a) {
+  const all = readPos(); delete all[a.memberId];
+  try { localStorage.setItem(posKey(), JSON.stringify(all)); } catch (e) {}
+  const home = a.homePos;
+  goTo(a, { x: home.x, z: home.z }, () => { a.root.rotation.y = a.homeRot; sitDown(a); });
+  say(a.label + ' رجع مكتبه.');
+}
 renderer.domElement.addEventListener('pointerdown', e => {
   const a = agentAt(e.clientX, e.clientY);
   if (!a) return;
+  dragA = a; dragFrom = { x: e.clientX, y: e.clientY }; dragMoved = false;
+  try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
   addressed = a; agents.forEach(x => x.el.classList.toggle('on', x === a));
   bubble(a, a.task ? a.task.title : 'مفيش تاسك');
   say('بتكلم: ' + a.label + (a.task ? ' — ' + a.task.title : ''));
@@ -805,6 +912,7 @@ function openPerson(a) {
 }
 function closePerson() { pPanel.classList.remove('on'); picked2 = null; }
 document.getElementById('pClose').onclick = closePerson;
+document.getElementById('pReset').onclick = () => { if (picked2) resetPos(picked2); };
 document.getElementById('pSend').onclick = async () => {
   const inp = document.getElementById('pIn');
   const text = inp.value.trim();
@@ -843,15 +951,31 @@ document.getElementById('ceoIn').addEventListener('keydown', e => { if (e.key ==
 
 
 /* ---------- office ambience (starts after a user tap, remembers the choice) ---------- */
-const amb = new Audio('./audio/ambience.ogg'); amb.loop = true; amb.volume = 0.16; amb.preload = 'none';
-const keys = new Audio('./audio/keys.ogg'); keys.loop = true; keys.volume = 0.22; keys.preload = 'none';
+/* layered office ambience: distant chatter, keyboards, foley, occasional events, soft bed */
+const LAYERS = [
+  { src: './audio/murmur.ogg', vol: 0.20 },
+  { src: './audio/keys.ogg', vol: 0.15 },
+  { src: './audio/foley.ogg', vol: 0.11 },
+  { src: './audio/events.ogg', vol: 0.09 },
+  { src: './audio/ambience.ogg', vol: 0.09 }
+];
+const MASTER = 0.2;
+const layers = LAYERS.map(l => { const a = new Audio(l.src); a.loop = true; a.preload = 'auto'; a.volume = l.vol * MASTER; return a; });
 let sndOn = localStorage.getItem('bennu.sound') === 'on';
 const sndBtn = document.getElementById('sndBtn');
 function paintSound() { sndBtn.textContent = sndOn ? '🔊 صوت' : '🔇 صوت'; }
 async function startSound() {
-  try { await amb.play(); await keys.play(); } catch (e) {}
+  for (const a of layers) {
+    try {
+      if (a.paused) {
+        if (!a.duration || !isFinite(a.duration)) a.load();
+        a.currentTime = Math.random() * Math.min(a.duration || 10, 10);
+        await a.play();
+      }
+    } catch (e) {}
+  }
 }
-function stopSound() { amb.pause(); keys.pause(); }
+function stopSound() { for (const a of layers) a.pause(); }
 sndBtn.onclick = () => {
   sndOn = !sndOn;
   try { localStorage.setItem('bennu.sound', sndOn ? 'on' : 'off'); } catch (e) {}
@@ -922,7 +1046,7 @@ window.__demo = {
   place(i, x, z, rotY = 0) { const a = agents[i]; clearTimeout(a.timer); a.path = []; a.state = 'idle'; a.root.position.set(x, 0, z); a.root.rotation.y = rotY; play(a, 'Idle', 0); return a.label; },
   state() { return agents.map(a => ({ l: a.label, m: a.model, s: a.state, task: a.task ? a.task.title : null, y: Math.round(a.root.position.y * 100) / 100, p: [Math.round(a.root.position.x * 10) / 10, Math.round(a.root.position.z * 10) / 10] })); },
   reload: async () => { await loadData(); refreshTaskLabels(); return MEMBERS.length; },
-  sound: () => ({ on: sndOn, ambPaused: amb.paused, ambTime: Math.round(amb.currentTime * 10) / 10, keysPaused: keys.paused, vol: amb.volume }),
+  sound: () => ({ on: sndOn, layers: layers.map(a => ({ src: (a.currentSrc || '').split('/').pop(), paused: a.paused, t: Math.round(a.currentTime * 10) / 10, vol: Math.round(a.volume * 1000) / 1000 })) }),
   addRequest, setTheme: (n) => applyTheme(n), theme: () => themeName, openPerson,
   members: () => MEMBERS.map(m => m.name),
   tasks: () => TASKS.map(t => t.title + '|' + t.status)
