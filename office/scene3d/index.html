@@ -31,6 +31,22 @@ button{font-family:inherit;cursor:pointer}
 .hint{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.5}
 .ans{display:none;margin-top:6px;font-size:12px;line-height:1.55;background:#FFF7F0;border:1px solid #FFE0C7;border-radius:10px;padding:6px 8px}
 .ans.show{display:block}
+#tip{position:fixed;z-index:30;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:7px 10px;font-size:11.5px;box-shadow:0 8px 20px rgba(0,0,0,.18);display:none;max-width:200px;line-height:1.5;pointer-events:none}
+#tip.on{display:block}
+#tip b{display:block;font-size:12.5px}
+#tip span{display:block;color:var(--orange);font-weight:700;font-size:10.5px}
+#tip em{display:block;color:var(--muted);font-style:normal;margin-top:2px}
+.tasklbl{position:fixed;transform:translate(-50%,-100%);background:rgba(24,20,17,.86);color:#fff;border-radius:6px;padding:1px 6px;font-size:9.5px;white-space:nowrap;pointer-events:none;z-index:5;display:none;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.tasklbl.on{display:block}
+#ceoPanel{display:none;border:2px solid var(--orange)}
+#ceoPanel.on{display:block}
+#personPanel{display:none;border:2px solid var(--ink)}
+#personPanel.on{display:block}
+#pTasks{font-size:11.5px;line-height:1.7;max-height:96px;overflow:auto;margin-top:4px}
+#pTasks .t{padding:2px 0;border-bottom:1px dashed var(--line)}
+#pTasks .t span{color:var(--muted);font-size:10.5px}
+.tag{font-size:10px;background:#F4EDE6;color:var(--muted);border-radius:999px;padding:1px 7px}
+#sndBtn{cursor:pointer}
 .navbtn{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:11px;border:2px solid #241F1B;background:var(--orange);color:#fff;font-weight:700;font-size:12.5px;text-decoration:none;box-shadow:0 3px 0 #241F1B}
 #gate{position:fixed;inset:0;z-index:50;background:var(--cream);display:grid;place-items:center;font-size:13px;color:var(--muted);gap:8px}
 #gate b{color:var(--orange);font-size:20px}
@@ -42,6 +58,7 @@ button{font-family:inherit;cursor:pointer}
 <div class="top">
   <span class="logo">BENNU<b>.</b></span>
   <a class="navbtn" id="toBoard" href="../app/">اللوحة</a>
+  <button class="navbtn" id="sndBtn" title="صوت المكتب">🔇 صوت</button>
   <div class="spacer"></div>
   <div class="chips" id="chips">
     <button class="chip on" data-zone="all">الكل</button>
@@ -50,7 +67,29 @@ button{font-family:inherit;cursor:pointer}
     <button class="chip" data-zone="sales">تسويق ومبيعات</button>
     <button class="chip" data-zone="ops">عمليات</button>
     <button class="chip" data-zone="room">القاعة</button>
+    <button class="chip" data-zone="ceo">مكتب سيد</button>
   </div>
+</div>
+<div id="tip"></div>
+<div class="panel" id="personPanel">
+  <div class="row">
+    <b id="pName" style="font-size:13px">—</b>
+    <span class="tag" id="pRole"></span>
+    <div class="spacer"></div>
+    <button class="chip" id="pClose">إغلاق</button>
+  </div>
+  <div id="pTasks"></div>
+  <div class="row" style="margin-top:6px">
+    <input id="pIn" placeholder="اكتب مهمة وأسندها له…" autocomplete="off">
+    <button class="meet" id="pSend">أسند</button>
+  </div>
+</div>
+<div class="panel" id="ceoPanel">
+  <div class="row">
+    <input id="ceoIn" placeholder="اكتب طلبك هنا يا سيد…" autocomplete="off">
+    <button class="meet" id="ceoSend">حوّله لتاسك</button>
+  </div>
+  <div class="hint">أي طلب تكتبه هنا بيتحول تاسك على اللوحة باسمك ويشوفه الفريق.</div>
 </div>
 <div class="panel">
   <div class="row">
@@ -69,10 +108,10 @@ button{font-family:inherit;cursor:pointer}
   function open(){ if(gate) gate.style.display = 'none'; }
   try {
     if(!window.supabase || !supabase.createClient){ open(); return; }
-    var sb = supabase.createClient('https://ncktwbgsyhrjsjjokxgn.supabase.co','sb_publishable_8AoWq0Zcr4Tf1oqcwaVK_Q_muivRWEV');
+    var sb = window.__sb = supabase.createClient('https://ncktwbgsyhrjsjjokxgn.supabase.co','sb_publishable_8AoWq0Zcr4Tf1oqcwaVK_Q_muivRWEV');
     sb.auth.getSession().then(function(r){
       var s = r && r.data && r.data.session;
-      if(!s){ location.replace('../app/'); return; }
+      if(!s){ if(/[?&]preview/.test(location.search)){ open(); return; } location.replace('../app/'); return; }
       open();
     }).catch(open);
   } catch(e){ open(); }
@@ -96,7 +135,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
 
 /* lights */
-scene.add(new THREE.HemisphereLight(0xfff6ec, 0xd9c3ab, 1.05));
+const hemi = new THREE.HemisphereLight(0xfff6ec, 0xd9c3ab, 1.05); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2e2, 1.6);
 sun.position.set(-9, 16, 11); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -147,7 +186,9 @@ function desk(x, z, dept, rot = 0) {
   box(0.14, 0.76, 1.2, mat(C.woodDark), 1.2, 0.38, 0, g);
   box(2.4, 0.12, 0.07, mat(C.orange), 0, 0.82, -0.58, g);      // low orange trim
   box(0.86, 0.52, 0.05, mat(0x2B3038, { roughness: 0.4 }), 0.92, 1.06, -0.3, g);
-  box(0.76, 0.4, 0.02, mat(0x9FD6E8, { emissive: 0x7FC7DE, emissiveIntensity: 0.5 }), 0.92, 1.06, -0.27, g);
+  const scr = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.42, 18, 1, true, -0.55, 1.1),
+    new THREE.MeshStandardMaterial({ color: 0x0B2A36, emissive: 0x35D7F0, emissiveIntensity: 0.85, roughness: 0.3, side: THREE.DoubleSide }));
+  scr.position.set(0.92, 1.06, -0.28); scr.rotation.y = Math.PI; g.add(scr);
   box(0.16, 0.1, 0.16, mat(C.dark), 0.92, 0.8, -0.34, g);
   const chair = new THREE.Group(); chair.position.set(0, 0, 0.95); g.add(chair);
   box(0.66, 0.09, 0.66, mat(C.chair), 0, SEAT_H - 0.045, 0, chair);
@@ -175,23 +216,172 @@ for (const [x, z] of [[-12.2, -8.2], [12.2, -8.2], [-12.2, 7.6], [12.2, 7.6], [-
   const leaves = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 0), mat(C.green, { flatShading: true })); leaves.position.set(x, 1.25, z); leaves.castShadow = true; scene.add(leaves);
 }
 
-/* roster */
-const PEOPLE = [
-  { label: 'سيد · المالك', dept: 'mgmt', tint: 0xFF6A00 },
-  { label: 'بينو · مساعد AI', dept: 'mgmt', tint: 0x2B6CB0 },
-  { label: 'يوتيوب وتيك توك', dept: 'prod', tint: 0x1F9D55 },
-  { label: 'ContentRewards', dept: 'prod', tint: 0x9B59B6 },
-  { label: 'موقع اللؤلؤة', dept: 'prod', tint: 0xE0A100 },
-  { label: 'تطبيق BENNU', dept: 'prod', tint: 0xD9556A },
-  { label: 'SEO', dept: 'sales', tint: 0x2E7D4F },
-  { label: 'جذب العملاء', dept: 'sales', tint: 0x345C99 },
-  { label: 'إنستجرام', dept: 'sales', tint: 0x8E44AD },
-  { label: 'بريد التوظيف', dept: 'ops', tint: 0xB8860B },
-  { label: 'بحث العمل', dept: 'ops', tint: 0x16A085 },
-  { label: 'المكتب الافتراضي', dept: 'ops', tint: 0xC0392B }
-];
 
-/* characters — Quaternius "Ultimate Animated Character Pack", CC0 */
+
+/* ---------- neon decor + fake bloom (no postprocessing) ---------- */
+function glowSprite(color, size, opacity) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g = cv.getContext('2d');
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,255,255,0.95)');
+  grd.addColorStop(0.35, 'rgba(255,255,255,0.35)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(cv);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: color, transparent: true, opacity: opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
+  sp.scale.set(size, size, 1);
+  return sp;
+}
+const NEON_ORANGE = 0xFF6A00, NEON_CYAN = 0x35D7F0;
+function buildNeon() {
+  const grp = new THREE.Group(); grp.name = 'neon'; scene.add(grp);
+  const strip = (w, h, dp, x, y, z, color, glow, gs) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dp), new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 1.6, roughness: 0.4 }));
+    m.position.set(x, y, z); grp.add(m);
+    const s = glowSprite(glow, gs, 0.55); s.position.set(x, y, z + (z < 0 ? 0.35 : -0.35)); grp.add(s);
+  };
+  /* ceiling lines */
+  for (const z of [-6.5, -2.0, 2.5, 6.5]) strip(24, 0.07, 0.07, 0, 5.85, z, NEON_ORANGE, NEON_ORANGE, 2.6);
+  /* wall neon */
+  strip(22, 0.06, 0.06, 0, 5.15, -8.72, NEON_CYAN, NEON_CYAN, 2.2);
+  strip(0.06, 0.06, 16, -12.72, 5.15, 0, NEON_ORANGE, NEON_ORANGE, 2.2);
+  /* glow at each desk screen */
+  for (const d of DESKS) {
+    const s2 = glowSprite(NEON_CYAN, 1.25, 0.4);
+    s2.position.set(d.chairPos.x, 1.15, d.chairPos.z - 0.45);
+    grp.add(s2);
+  }
+  /* CEO office neon */
+  strip(0.06, 0.06, 6.6, 9.28, 3.35, 5.0, NEON_ORANGE, NEON_ORANGE, 2.4);
+  strip(3.4, 0.06, 0.06, 11.1, 3.35, 1.5, NEON_CYAN, NEON_CYAN, 2.0);
+  return grp;
+}
+
+/* ---------- theme system (switch with one variable) ---------- */
+const THEMES = {
+  light: { bg: 0xFBF3EA, wall: 0xFDF6EE, floor: 0xE8C9A0, wood: 0xCBA478, desk: 0xF6E4CE, accent: 0xFF6A00, chair: 0x33302C, rug: 0xF2A15C, hemi: 1.05, sun: 1.6 },
+  dark:  { bg: 0x171310, wall: 0x2B2119, floor: 0x3A2A1D, wood: 0x2E2217, desk: 0x4A3524, accent: 0xFF6A00, chair: 0x1B1714, rug: 0x6B3A12, hemi: 0.55, sun: 0.85 },
+  neon:  { bg: 0x06080F, wall: 0x0D1320, floor: 0x0A0F18, wood: 0x151D2C, desk: 0x1A2333, accent: 0xFF6A00, chair: 0x0E131C, rug: 0x0E2A38, hemi: 0.42, sun: 0.45 }
+};
+const THEME_KEYS = { 0xE8C9A0: 'floor', 0xCBA478: 'wood', 0xFDF6EE: 'wall', 0xF6E4CE: 'desk', 0xF2A15C: 'rug', 0xFF6A00: 'accent', 0x33302C: 'chair' };
+const THEME_BASE = { 0xE8C9A0: 'floor', 0xCBA478: 'wood', 0xFDF6EE: 'wall', 0xF6E4CE: 'desk', 0xF2A15C: 'rug', 0xFF6A00: 'accent', 0x33302C: 'chair' };
+let themeName = localStorage.getItem('bennu.theme') || 'light';
+function collectThemeMeshes() {
+  scene.traverse(o => {
+    if (!o.isMesh || !o.material || !o.material.color) return;
+    const hex = o.userData.baseHex !== undefined ? o.userData.baseHex : o.material.color.getHex();
+    if (o.userData.baseHex === undefined) o.userData.baseHex = hex;
+  });
+}
+function applyTheme(name) {
+  const t = THEMES[name] || THEMES.light;
+  themeName = name;
+  try { localStorage.setItem('bennu.theme', name); } catch (e) {}
+  scene.background = new THREE.Color(t.bg);
+  scene.traverse(o => {
+    if (!o.isMesh || !o.material || !o.material.color) return;
+    const key = THEME_KEYS[o.userData.baseHex];
+    if (key) o.material.color.setHex(t[key]);
+  });
+  hemi.intensity = t.hemi; sun.intensity = t.sun;
+  const neon = scene.getObjectByName('neon');
+  if (neon) neon.visible = (name === 'neon');
+  scene.traverse(o => {
+    if (o.isMesh && o.userData.baseHex === 0xE8C9A0 && o.material) {
+      o.material.metalness = name === 'neon' ? 0.55 : 0.02;
+      o.material.roughness = name === 'neon' ? 0.28 : 0.85;
+    }
+  });
+  document.body.dataset.theme = name;
+}
+
+/* ---------- BENNU sign on the wall ---------- */
+(function () {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, 1024, 256);
+  g.fillStyle = '#FF6A00'; g.font = 'bold 150px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('BENNU.', 512, 118);
+  g.fillStyle = '#181411'; g.font = '600 34px Arial';
+  g.fillText('A G E N C Y', 512, 214);
+  const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1.2), new THREE.MeshBasicMaterial({ map: tex }));
+  sign.position.set(6.2, 4.35, -8.79); scene.add(sign);
+})();
+
+/* ---------- CEO office ---------- */
+const CEO_DOOR_Z = 5.1;
+const CEO_CHAIR = { x: 12.35, z: 5.1 };
+(function () {
+  const W = mat(C.wall);
+  /* floor + rug */
+  box(3.6, 0.06, 7.2, mat(0xF3E2CE), 11.1, 0.03, 5.0);
+  box(2.6, 0.02, 2.2, mat(0xF2A15C), 11.3, 0.08, 5.1);
+  /* side walls (x=9.3 with door gap, z=1.4, z=8.6, x=12.9) */
+  box(0.16, 3.6, 3.4, W, 9.3, 1.8, 3.1);
+  box(0.16, 3.6, 3.4, W, 9.3, 1.8, 7.1);
+  box(0.16, 1.0, 0.9, W, 9.3, 3.1, CEO_DOOR_Z);
+  box(0.16, 3.6, 7.2, W, 12.9, 1.8, 5.0);
+  box(3.6, 3.6, 0.16, W, 11.1, 1.8, 1.4);
+  box(3.6, 3.6, 0.16, W, 11.1, 1.8, 8.6);
+  /* door frame + open door */
+  box(0.22, 2.7, 0.12, mat(C.dark), 9.3, 1.35, CEO_DOOR_Z - 0.62);
+  box(0.22, 2.7, 0.12, mat(C.dark), 9.3, 1.35, CEO_DOOR_Z + 0.62);
+  const door = new THREE.Group(); door.position.set(9.36, 0, CEO_DOOR_Z - 0.55); door.rotation.y = -1.15; scene.add(door);
+  box(0.06, 2.5, 1.1, mat(0xE9D7C2), 0, 1.25, 0.55, door);
+  box(0.09, 0.09, 0.09, mat(C.orange), 0.06, 1.15, 1.0, door);
+  /* desk */
+  box(2.0, 0.1, 1.0, mat(0xF6E4CE), 11.75, 0.78, CEO_DOOR_Z);
+  box(0.14, 0.78, 0.9, mat(C.woodDark), 10.85, 0.39, CEO_DOOR_Z);
+  box(0.14, 0.78, 0.9, mat(C.woodDark), 12.65, 0.39, CEO_DOOR_Z);
+  box(0.9, 0.55, 0.05, mat(0x2B3038, { roughness: 0.4 }), 11.2, 1.12, CEO_DOOR_Z);
+  box(0.8, 0.42, 0.02, mat(0x9FD6E8, { emissive: 0x7FC7DE, emissiveIntensity: 0.5 }), 11.2, 1.12, CEO_DOOR_Z + 0.03);
+  box(0.55, 0.04, 0.16, mat(0x2B3038), 11.9, 0.83, CEO_DOOR_Z + 0.05);
+  /* chair */
+  box(0.66, 0.09, 0.66, mat(C.chair), CEO_CHAIR.x, 0.4, CEO_CHAIR.z);
+  box(0.66, 0.7, 0.09, mat(C.chair), CEO_CHAIR.x + 0.3, 0.75, CEO_CHAIR.z);
+  /* nameplate */
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
+  const g2 = cv.getContext('2d');
+  g2.fillStyle = '#FFFFFF'; g2.fillRect(0, 0, 512, 128);
+  g2.fillStyle = '#181411'; g2.font = 'bold 40px Arial'; g2.textAlign = 'center'; g2.textBaseline = 'middle';
+  g2.fillText('CEO OFFICE', 256, 64);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.38), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }));
+  plate.position.set(9.22, 2.95, CEO_DOOR_Z); plate.rotation.y = -Math.PI / 2; scene.add(plate);
+})();
+
+/* ---------- data from the board (Supabase) ---------- */
+const sb = window.__sb || null;
+const ROLE_AR = { owner:'المالك', manager:'مدير', member:'عضو', viewer:'مشاهد' };
+const DEPTS = ['mgmt', 'prod', 'sales', 'ops'];
+let MEMBERS = [];
+let TASKS = [];
+const CEO_MEMBER = 'm-owner';
+
+async function loadData() {
+  if (!sb) return false;
+  try {
+    const [m, t] = await Promise.all([
+      sb.from('members').select('id,name,role'),
+      sb.from('tasks').select('id,title,assignee,status,updated')
+    ]);
+    if (m.error || t.error) return false;
+    MEMBERS = m.data || [];
+    TASKS = t.data || [];
+    return true;
+  } catch (e) { return false; }
+}
+function taskFor(memberId) {
+  const open = TASKS.filter(t => t.assignee === memberId && t.status !== 'done')
+    .sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  if (open.length) return open[0];
+  const done = TASKS.filter(t => t.assignee === memberId && t.status === 'done')
+    .sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  return done[0] || null;
+}
+const ST_AR = { todo: 'مطلوب', doing: 'شغال عليه', review: 'مراجعة', done: 'خلص' };
+
+/* ---------- characters ---------- */
 const loader = new GLTFLoader();
 const MODELS = ['Suit_Male', 'Suit_Female', 'Casual_Male', 'Casual_Female', 'Worker_Male', 'Worker_Female'];
 const PICK = { mgmt: ['Suit_Male', 'Suit_Female'], prod: ['Casual_Female', 'Casual_Male'], sales: ['Suit_Female', 'Casual_Male', 'Suit_Male'], ops: ['Worker_Male', 'Worker_Female'] };
@@ -201,29 +391,33 @@ for (const m of MODELS) {
   const g = await loader.loadAsync('./models/' + m + '.glb');
   const clips = {}; g.animations.forEach(c => clips[c.name] = c);
   const root = g.scene;
-  const wy = n => root.getObjectByName(n).getWorldPosition(new THREE.Vector3()).y;
+  const wy = n => { const o = root.getObjectByName(n); return o ? o.getWorldPosition(new THREE.Vector3()).y : 0; };
   root.updateMatrixWorld(true);
-  /* height comes from the skeleton (skinned-mesh bounds are the bind pose, not the figure) */
   const headY = wy('Head'), footY0 = Math.min(wy('FootL'), wy('FootR'));
   const scale = CHAR_H / (headY - footY0 + 0.09);
   root.scale.setScalar(scale);
   root.updateMatrixWorld(true);
-  /* measure the seated pose so the hips land on the cushion and the feet on the floor */
   const probe = new THREE.AnimationMixer(root);
   probe.clipAction(clips.SitDown).play();
   probe.setTime(clips.SitDown.duration - 0.001);
   root.updateMatrixWorld(true);
-  const hipsY = wy('Hips'), footY = Math.min(wy('FootL'), wy('FootR'));
+  const footY = Math.min(wy('FootL'), wy('FootR'));
   probe.stopAllAction(); root.updateMatrixWorld(true);
-  proto[m] = { g, clips, scale, sitOffset: -footY, dbg: { scale: +scale.toFixed(3), headY: +headY.toFixed(3), hipsY: +hipsY.toFixed(3), footY: +footY.toFixed(3), sit: +(-footY).toFixed(3) } };
+  proto[m] = { g, clips, scale, sitOffset: -footY };
 }
 const agents = [];
+const agentLayer = new THREE.Group(); scene.add(agentLayer);
 
-function spawn(p, i, deskIdx, modelName) {
+function findBone(root, names) {
+  for (const n of names) { const o = root.getObjectByName(n); if (o) return o; }
+  return null;
+}
+function spawn(member, i, deskIdx, modelName) {
   const P = proto[modelName];
   const root = skeletonClone(P.g.scene);
   root.scale.setScalar(P.scale);
-  const tint = new THREE.Color(p.tint);
+  const dept = DEPTS[i % DEPTS.length];
+  const tint = new THREE.Color([0xFF6A00, 0x2B6CB0, 0x1F9D55, 0x9B59B6, 0xE0A100, 0xD9556A, 0x2E7D4F, 0x345C99, 0x8E44AD, 0xB8860B, 0x16A085, 0xC0392B][i % 12]);
   const SKINS = [0xEBB98D, 0xC98F62, 0x9C6642, 0xF2CFAC, 0x7C4B2B, 0xD9A377];
   const HAIRS = [0x241812, 0x3B2417, 0x121012, 0x5A3A1E, 0x2B1D14, 0x6B4A2A];
   const skin = new THREE.Color(SKINS[i % SKINS.length]);
@@ -236,8 +430,7 @@ function spawn(p, i, deskIdx, modelName) {
       const nm = (m.name || '').toLowerCase();
       if (nm === 'skin' || nm === 'face') c.color.copy(skin).lerp(new THREE.Color(0xffffff), nm === 'face' ? 0.12 : 0);
       else if (nm === 'hair') c.color.copy(hair);
-      else if (nm === 'shirt') c.color.copy(tint);
-      else if (nm === 'vest') c.color.copy(tint);
+      else if (nm === 'shirt' || nm === 'vest') c.color.copy(tint);
       else if (nm === 'hat') c.color.setHex(0x2B2622);
       else if (nm === 'pants') c.color.setHex(0x2E3440);
       else if (nm === 'belt') c.color.setHex(0x1A1614);
@@ -251,13 +444,26 @@ function spawn(p, i, deskIdx, modelName) {
   const dsk = DESKS[deskIdx];
   root.position.set(dsk.chairPos.x, P.sitOffset, dsk.chairPos.z);
   root.rotation.y = dsk.rot;
-  scene.add(root);
+  agentLayer.add(root);
   const mixer = new THREE.AnimationMixer(root);
   const actions = {};
   for (const n of ['Idle', 'Walk', 'Run', 'SitDown', 'StandUp', 'Victory']) if (P.clips[n]) actions[n] = mixer.clipAction(P.clips[n]);
-  const el = document.createElement('div'); el.className = 'lbl'; el.textContent = p.label; document.body.appendChild(el);
+  const el = document.createElement('div'); el.className = 'lbl'; document.body.appendChild(el);
+  const tl = document.createElement('div'); tl.className = 'tasklbl'; document.body.appendChild(tl);
   const bub = document.createElement('div'); bub.className = 'bub'; document.body.appendChild(bub);
-  const a = { ...p, model: modelName, root, mixer, actions, el, bub, desk: dsk, sitOffset: P.sitOffset, state: 'sit', path: [], t: 0, speed: 1.5 };
+  const a = {
+    label: member.name, role: member.role, memberId: member.id, dept,
+    model: modelName, root, mixer, actions, el, tl, bub, desk: dsk, sitOffset: P.sitOffset,
+    state: 'sit', path: [], t: 0, speed: 1.5, phase: Math.random() * 6.28,
+    bones: {
+      armL: findBone(root, ['UpperArmL', 'UpperArm_L', 'ArmL']),
+      armR: findBone(root, ['UpperArmR', 'UpperArm_R', 'ArmR']),
+      foreL: findBone(root, ['LowerArmL', 'ForeArmL', 'LowerArm_L']),
+      foreR: findBone(root, ['LowerArmR', 'ForeArmR', 'LowerArm_R']),
+      head: findBone(root, ['Head'])
+    },
+    mouse: null, task: null
+  };
   agents.push(a);
   play(a, 'SitDown', 0, true);
   return a;
@@ -273,15 +479,50 @@ function play(a, name, fade = 0.25, once = false) {
   next.play();
   a.anim = name;
 }
-const picked = {};
-PEOPLE.forEach((p, i) => {
-  const own = DESKS.filter(d => d.dept === p.dept)[i % DESKS.filter(d => d.dept === p.dept).length];
-  const list = PICK[p.dept] || MODELS;
-  const j = (picked[p.dept] = (picked[p.dept] === undefined ? 0 : picked[p.dept] + 1));
-  spawn(p, i, DESKS.indexOf(own), list[j % list.length]);
-});
+function clearAgents() {
+  for (const a of agents) {
+    agentLayer.remove(a.root);
+    a.el.remove(); a.tl.remove(); a.bub.remove();
+    if (a.mouse) a.mouse.parent.remove(a.mouse);
+  }
+  agents.length = 0;
+}
+function buildPeople() {
+  clearAgents();
+  const list = MEMBERS.length ? MEMBERS : [{ id: 'm-owner', name: 'سيد', role: 'owner' }];
+  const capped = LOW ? list.slice(0, 6) : list.slice(0, 12);
+  const picked = {};
+  capped.forEach((m, i) => {
+    const dept = DEPTS[i % DEPTS.length];
+    const pool = DESKS.filter(d => d.dept === dept);
+    const own = pool[i % pool.length];
+    const models = PICK[dept] || MODELS;
+    const j = (picked[dept] = (picked[dept] === undefined ? 0 : picked[dept] + 1));
+    const a = spawn(m, i, DESKS.indexOf(own), models[j % models.length]);
+    /* mouse prop next to the keyboard */
+    const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.18), mat(C.dark));
+    mouse.position.set(own.chairPos.x - own.rot * 0, 0.83, own.chairPos.z);
+    scene.add(mouse);
+    a.mouse = mouse;
+    a.mouseHome = mouse.position.clone();
+  });
+  refreshTaskLabels();
+}
+function refreshTaskLabels() {
+  for (const a of agents) {
+    const t = taskFor(a.memberId);
+    a.task = t;
+    if (t) {
+      a.tl.textContent = t.title + ' · ' + (ST_AR[t.status] || t.status);
+      a.tl.classList.add('on');
+    } else {
+      a.tl.textContent = 'مفيش تاسك مفتوح';
+      a.tl.classList.add('on');
+    }
+  }
+}
 
-/* walking */
+/* ---------- walking ---------- */
 function goTo(a, target, onArrive) {
   a.path = [new THREE.Vector3(target.x, 0, target.z)];
   a.onArrive = onArrive;
@@ -290,8 +531,7 @@ function goTo(a, target, onArrive) {
   a.state = 'walk';
   a.root.rotation.y = Math.atan2(target.x - a.root.position.x, target.z - a.root.position.z);
 }
-function walkTarget(a) {
-  // wander to a random spot in the aisle
+function walkTarget() {
   const spots = [[-11.5, 3.4], [-5.5, 3.4], [0.5, 3.2], [4.5, 3.2], [-1.5, -1.2], [6.5, 0.5], [10.5, 2.0], [-11.8, 0.2]];
   const s = spots[Math.floor(Math.random() * spots.length)];
   return { x: s[0], z: s[1] };
@@ -317,14 +557,15 @@ function tickWalk(dt) {
   }
 }
 
-/* camera + zones */
+/* ---------- camera + zones ---------- */
 const ZONES = {
   all: { pos: new THREE.Vector3(0, 10.5, 21), look: new THREE.Vector3(0, 1.0, -0.5) },
   mgmt: { pos: new THREE.Vector3(-8.8, 6.0, 6.0), look: new THREE.Vector3(-8.8, 1.0, -3.2) },
   prod: { pos: new THREE.Vector3(-4.8, 5.6, 10.5), look: new THREE.Vector3(-4.8, 1.0, 1.2) },
   sales: { pos: new THREE.Vector3(-6.4, 8.0, 13.5), look: new THREE.Vector3(-6.4, 0.6, 5.2) },
   ops: { pos: new THREE.Vector3(4.4, 8.0, 14.5), look: new THREE.Vector3(4.4, 0.6, 5.4) },
-  room: { pos: new THREE.Vector3(9.5, 7.0, 5.0), look: new THREE.Vector3(8.2, 0.8, -4.4) }
+  room: { pos: new THREE.Vector3(9.5, 7.0, 5.0), look: new THREE.Vector3(8.2, 0.8, -4.4) },
+  ceo: { pos: new THREE.Vector3(6.0, 3.4, 9.4), look: new THREE.Vector3(11.0, 1.1, 4.6) }
 };
 let camTarget = { pos: ZONES.all.pos.clone(), look: ZONES.all.look.clone() };
 let zone = 'all';
@@ -332,6 +573,7 @@ function setZone(z) {
   zone = z; const t = ZONES[z] || ZONES.all;
   camTarget.pos.copy(t.pos); camTarget.look.copy(t.look);
   document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.zone === z));
+  document.getElementById('ceoPanel').classList.toggle('on', z === 'ceo');
   agents.forEach(a => a.el.classList.toggle('on', z === 'all' ? false : a.dept === z));
 }
 document.querySelectorAll('.chip').forEach(c => c.onclick = () => setZone(c.dataset.zone));
@@ -343,7 +585,7 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-/* project labels */
+/* ---------- labels ---------- */
 const v = new THREE.Vector3();
 function project(pos, yOff = 1.35) {
   v.set(pos.x, yOff, pos.z).project(camera);
@@ -353,11 +595,14 @@ function layoutLabels() {
   for (const a of agents) {
     const p = project(a.root.position, 1.55);
     a.el.style.left = p.x + 'px'; a.el.style.top = p.y + 'px';
-    if (a.bub.classList.contains('on')) { const b = project(a.root.position, 2.05); a.bub.style.left = b.x + 'px'; a.bub.style.top = b.y + 'px'; }
+    const t = project(a.root.position, 2.02);
+    a.tl.style.left = t.x + 'px'; a.tl.style.top = t.y + 'px';
+    if (a.bub.classList.contains('on')) { const b = project(a.root.position, 2.45); a.bub.style.left = b.x + 'px'; bubTop(a.bub, b.y); }
   }
 }
+function bubTop(el, y) { el.style.top = y + 'px'; }
 
-/* actions */
+/* ---------- actions ---------- */
 function standUp(a) {
   clearTimeout(a.timer);
   play(a, 'StandUp', 0.12, true);
@@ -374,17 +619,62 @@ function sitDown(a) {
     a.state = 'sit';
   });
 }
-function wander(a) { clearTimeout(a.timer); goTo(a, walkTarget(a), () => { a.timer = setTimeout(() => sitDown(a), 900); }); }
+function wander(a) { clearTimeout(a.timer); goTo(a, walkTarget(), () => { a.timer = setTimeout(() => sitDown(a), 900); }); }
 function toMeeting(a, i) {
   const spots = [[6.6, -4.2], [9.6, -4.2], [6.6, -5.6], [9.6, -5.6], [8.1, -3.4], [8.1, -6.2]];
   const s = spots[i % spots.length];
   goTo(a, { x: s[0], z: s[1] }, () => { play(a, 'Idle'); a.state = 'idle'; });
 }
-function bubble(a, text) { a.bub.textContent = text; a.bub.classList.add('on'); setTimeout(() => a.bub.classList.remove('on'), 6000); }
+function bubble(a, text) { a.bub.textContent = text; a.bub.classList.add('on'); clearTimeout(a.bubT); a.bubT = setTimeout(() => a.bub.classList.remove('on'), 6000); }
 const ansEl = document.getElementById('ans');
 function say(t) { ansEl.textContent = t; ansEl.classList.add('show'); }
 
-const hintEl = document.getElementById('hint');
+/* ---------- typing animation for seated characters ---------- */
+function tickTyping(dt, t) {
+  for (const a of agents) {
+    const seated = a.state === 'sit' || a.state === 'stand';
+    if (!seated) { if (a.mouse) a.mouse.visible = false; continue; }
+    if (a.mouse) a.mouse.visible = true;
+    const b = a.bones;
+    const ph = t * 7.5 + a.phase;
+    if (b.armR) b.armR.rotation.x += Math.sin(ph) * 0.13;
+    if (b.armL) b.armL.rotation.x += Math.sin(ph + 1.9) * 0.11;
+    if (b.foreR) b.foreR.rotation.x += Math.sin(ph + 0.6) * 0.10 - 0.12;
+    if (b.foreL) b.foreL.rotation.x += Math.sin(ph + 2.4) * 0.09 - 0.10;
+    if (b.head) { b.head.rotation.x += Math.sin(t * 1.3 + a.phase) * 0.045; b.head.rotation.y += Math.sin(t * 0.7 + a.phase) * 0.06; }
+    if (a.mouse && a.mouseHome) {
+      a.mouse.position.x = a.mouseHome.x + Math.sin(t * 0.9 + a.phase) * 0.07;
+      a.mouse.position.z = a.mouseHome.z + Math.cos(t * 1.4 + a.phase) * 0.05;
+    }
+  }
+}
+
+/* ---------- hover tooltip ---------- */
+const tip = document.getElementById('tip');
+const rayH = new THREE.Raycaster(); const ptrH = new THREE.Vector2();
+function agentAt(clientX, clientY) {
+  ptrH.x = (clientX / innerWidth) * 2 - 1; ptrH.y = -(clientY / innerHeight) * 2 + 1;
+  rayH.setFromCamera(ptrH, camera);
+  const hit = rayH.intersectObjects(agents.map(a => a.root), true)[0];
+  if (!hit) return null;
+  let o = hit.object; while (o && !agents.find(a => a.root === o)) o = o.parent;
+  return agents.find(x => x.root === o) || null;
+}
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  const a = agentAt(e.clientX, e.clientY);
+  if (!a) { tip.classList.remove('on'); renderer.domElement.style.cursor = 'default'; return; }
+  renderer.domElement.style.cursor = 'pointer';
+  const t = a.task;
+  tip.innerHTML = '<b>' + a.label + '</b><span>' + (ROLE_AR[a.role] || a.role) + '</span>' +
+    '<em>' + (t ? esc(t.title) : 'مفيش تاسك مسند') + (t ? ' · ' + (ST_AR[t.status] || t.status) : '') + '</em>';
+  tip.classList.add('on');
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 210) + 'px';
+  tip.style.top = Math.min(e.clientY + 14, innerHeight - 90) + 'px';
+});
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+/* ---------- commands ---------- */
 let addressed = null;
 function norm(s) { return String(s || '').replace(/[\u064B-\u0652]/g, '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
 function match(t) {
@@ -395,7 +685,7 @@ function match(t) {
 function command(text) {
   const n = norm(text);
   const who = match(text) || addressed;
-  const vStand = /قوم|قم|وقف/.test(n), vSit = /اقعد|اقعدي|قعود|اجلس|اقعد/.test(n), vCome = /تعال|هنا|تعالي/.test(n);
+  const vStand = /قوم|قم|وقف/.test(n), vSit = /اقعد|اقعدي|قعود|اجلس/.test(n), vCome = /تعال|هنا|تعالي/.test(n);
   const vRoom = /قاعه|اجتماع|ميتنج/.test(n), vWalk = /اتحرك|تمشى|امشى|لف/.test(n);
   if (vRoom) {
     const list = who ? [who] : agents.slice(0, 6);
@@ -408,8 +698,9 @@ function command(text) {
   if (vSit) { sitDown(who); bubble(who, 'رجعت مكتبي'); say(who.label + ' رجع يقعد على مكتبه.'); return; }
   if (vWalk) { wander(who); bubble(who, 'بتحرك'); say(who.label + ' بيتحرك في المكتب.'); return; }
   if (vCome) { goTo(who, { x: 0, z: 7.2 }, () => play(who, 'Idle')); bubble(who, 'جاي'); say(who.label + ' جاي عليك.'); return; }
-  bubble(who, 'أيوه؟');
-  say(who.label + ': مفيش بيانات شغل حقيقية متصلة بيا هنا، فده رد تجريبي.');
+  const t = who.task;
+  bubble(who, t ? t.title : 'مفيش تاسك');
+  say(who.label + ': ' + (t ? t.title + ' — ' + (ST_AR[t.status] || t.status) : 'مفيش تاسك مسند ليه دلوقتي.'));
 }
 document.getElementById('send').onclick = () => { const t = document.getElementById('in').value.trim(); if (t) { command(t); document.getElementById('in').value = ''; } };
 document.getElementById('in').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('send').click(); });
@@ -419,22 +710,97 @@ document.getElementById('mic').onclick = () => { say('المايك محتاج HT
 /* tap pick */
 const ray = new THREE.Raycaster(); const ptr = new THREE.Vector2();
 renderer.domElement.addEventListener('pointerdown', e => {
-  ptr.x = (e.clientX / innerWidth) * 2 - 1; ptr.y = -(e.clientY / innerHeight) * 2 + 1;
-  ray.setFromCamera(ptr, camera);
-  const hit = ray.intersectObjects(agents.map(a => a.root), true)[0];
-  if (!hit) return;
-  let o = hit.object; while (o && !agents.find(a => a.root === o)) o = o.parent;
-  const a = agents.find(x => x.root === o); if (!a) return;
+  const a = agentAt(e.clientX, e.clientY);
+  if (!a) return;
   addressed = a; agents.forEach(x => x.el.classList.toggle('on', x === a));
-  bubble(a, 'أيوه؟'); say('بتكلم: ' + a.label);
+  bubble(a, a.task ? a.task.title : 'مفيش تاسك');
+  say('بتكلم: ' + a.label + (a.task ? ' — ' + a.task.title : ''));
+  openPerson(a);
 });
 
-/* loop */
+
+/* ---------- person panel: click a character ---------- */
+const pPanel = document.getElementById('personPanel');
+let picked2 = null;
+function openPerson(a) {
+  picked2 = a;
+  document.getElementById('pName').textContent = a.label;
+  document.getElementById('pRole').textContent = ROLE_AR[a.role] || a.role;
+  const list = TASKS.filter(t => t.assignee === a.memberId).sort((x, y) => (y.updated || 0) - (x.updated || 0));
+  const el = document.getElementById('pTasks');
+  el.innerHTML = list.length
+    ? list.map(t => '<div class="t">' + esc(t.title) + ' <span>· ' + (ST_AR[t.status] || t.status) + '</span></div>').join('')
+    : '<div class="t"><span>مفيش تاسكات مسندة</span></div>';
+  pPanel.classList.add('on');
+  document.getElementById('ceoPanel').classList.remove('on');
+}
+function closePerson() { pPanel.classList.remove('on'); picked2 = null; }
+document.getElementById('pClose').onclick = closePerson;
+document.getElementById('pSend').onclick = async () => {
+  const inp = document.getElementById('pIn');
+  const text = inp.value.trim();
+  if (!text || !picked2) return;
+  const a = picked2;
+  const row = { id: 't-' + Date.now().toString(36), title: text, assignee: a.memberId, status: 'todo', updated: Date.now(), source: 'office' };
+  const r = await sb.from('tasks').insert(row).select('id');
+  if (r.error) { say('مقدرتش أسند: ' + r.error.message); return; }
+  inp.value = '';
+  await loadData(); refreshTaskLabels(); openPerson(a);
+  bubble(a, 'مهمة جديدة'); say('اتسندت لـ ' + a.label + ' على اللوحة: ' + text);
+};
+document.getElementById('pIn').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('pSend').click(); });
+
+/* ---------- CEO office request ---------- */
+async function addRequest(text) {
+  if (!sb) { say('مفيش اتصال بالسيرفر.'); return; }
+  const me = agents.find(a => a.memberId === CEO_MEMBER) || agents[0];
+  const row = { id: 't-' + Date.now().toString(36), title: text, assignee: me ? me.memberId : null, status: 'todo', updated: Date.now(), source: 'office' };
+  const r = await sb.from('tasks').insert(row).select('id');
+  if (r.error) { say('مقدرتش أضيف الطلب: ' + r.error.message); return; }
+  await loadData(); refreshTaskLabels();
+  say('اتضاف على اللوحة: ' + text);
+  bubble(me, 'طلب جديد');
+}
+const ceoBtn = document.getElementById('ceoSend');
+ceoBtn.onclick = async () => {
+  const el = document.getElementById('ceoIn');
+  const t = el.value.trim();
+  if (!t) return;
+  ceoBtn.disabled = true;
+  await addRequest(t);
+  el.value = ''; ceoBtn.disabled = false;
+};
+document.getElementById('ceoIn').addEventListener('keydown', e => { if (e.key === 'Enter') ceoBtn.click(); });
+
+
+/* ---------- office ambience (starts after a user tap, remembers the choice) ---------- */
+const amb = new Audio('./audio/ambience.ogg'); amb.loop = true; amb.volume = 0.16; amb.preload = 'none';
+const keys = new Audio('./audio/keys.ogg'); keys.loop = true; keys.volume = 0.22; keys.preload = 'none';
+let sndOn = localStorage.getItem('bennu.sound') === 'on';
+const sndBtn = document.getElementById('sndBtn');
+function paintSound() { sndBtn.textContent = sndOn ? '🔊 صوت' : '🔇 صوت'; }
+async function startSound() {
+  try { await amb.play(); await keys.play(); } catch (e) {}
+}
+function stopSound() { amb.pause(); keys.pause(); }
+sndBtn.onclick = () => {
+  sndOn = !sndOn;
+  try { localStorage.setItem('bennu.sound', sndOn ? 'on' : 'off'); } catch (e) {}
+  if (sndOn) startSound(); else stopSound();
+  paintSound();
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopSound(); else if (sndOn) startSound(); });
+paintSound();
+
+/* ---------- loop ---------- */
 const clock = new THREE.Clock();
 let paused = false;
+let elapsed = 0;
 function stepWorld(dt) {
+  elapsed += dt;
   tickWalk(dt);
   agents.forEach(a => a.mixer.update(dt));
+  tickTyping(dt, elapsed);
   camera.position.lerp(camTarget.pos, Math.min(1, dt * 4.8));
   camera.lookAt(camTarget.look);
   layoutLabels();
@@ -445,18 +811,26 @@ function loop() {
   if (!paused) stepWorld(dt);
   requestAnimationFrame(loop);
 }
+
+/* ---------- boot ---------- */
+await loadData();
+if (!MEMBERS.length) { MEMBERS = ['سوشيال ١','سوشيال ٢','مونتاج ١','مونتاج ٢','تصميم ١','تصميم ٢','محتوى ١','محتوى ٢','SEO ١','SEO ٢','مبيعات ١','مبيعات ٢','محاسبة','موارد بشرية','إنتاج ١','سيد','كريم','سلمى','مازن','هدى'].map((n,i)=>({id:'d'+i,name:n,role:i<3?'member':'member'})); }
+buildPeople();
+collectThemeMeshes();
+buildNeon();
+if (!localStorage.getItem('bennu.theme')) themeName = 'neon';
+applyTheme(themeName);
 setZone('all');
 loop();
+setInterval(async () => { const ok = await loadData(); if (ok) refreshTaskLabels(); }, 15000);
 
 /* demo hooks for testing */
 window.__demo = {
   agents, standUp, sitDown, wander, goTo, command, setZone,
   walkAll() { agents.forEach((a, i) => setTimeout(() => wander(a), i * 250)); },
   meetAll() { agents.slice(0, 6).forEach((a, i) => toMeeting(a, i)); },
-  /* one character walks a long path past the camera, then goes to its desk and sits */
   walkThenSit(i = 2, spot = { x: 1.6, z: 8.4 }) {
-    const a = agents[i];
-    clearTimeout(a.timer);
+    const a = agents[i]; clearTimeout(a.timer);
     goTo(a, spot, () => { a.timer = setTimeout(() => sitDown(a), 700); });
     return a.label;
   },
@@ -464,7 +838,11 @@ window.__demo = {
   pause(v = true) { paused = !!v; clock.getDelta(); return paused; },
   step(dt = 0.05) { stepWorld(dt); return true; },
   place(i, x, z, rotY = 0) { const a = agents[i]; clearTimeout(a.timer); a.path = []; a.state = 'idle'; a.root.position.set(x, 0, z); a.root.rotation.y = rotY; play(a, 'Idle', 0); return a.label; },
-  state() { return agents.map(a => ({ l: a.label, m: a.model, s: a.state, y: Math.round(a.root.position.y * 100) / 100, p: [Math.round(a.root.position.x * 10) / 10, Math.round(a.root.position.z * 10) / 10] })); }
+  state() { return agents.map(a => ({ l: a.label, m: a.model, s: a.state, task: a.task ? a.task.title : null, y: Math.round(a.root.position.y * 100) / 100, p: [Math.round(a.root.position.x * 10) / 10, Math.round(a.root.position.z * 10) / 10] })); },
+  reload: async () => { await loadData(); refreshTaskLabels(); return MEMBERS.length; },
+  addRequest, setTheme: (n) => applyTheme(n), theme: () => themeName, openPerson,
+  members: () => MEMBERS.map(m => m.name),
+  tasks: () => TASKS.map(t => t.title + '|' + t.status)
 };
 window.__ready = true;
 </script>
