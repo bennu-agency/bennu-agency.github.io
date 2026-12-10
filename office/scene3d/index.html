@@ -942,9 +942,19 @@ const ZONES = {
 };
 let camTarget = { pos: ZONES.all.pos.clone(), look: ZONES.all.look.clone() };
 let zone = 'all';
+function frameMul() {
+  const a = innerWidth / innerHeight;
+  return a < 0.6 ? 2.15 : a < 0.85 ? 1.8 : a < 1.15 ? 1.35 : 1;
+}
+function wideCam() {
+  const t = ZONES.all, k = frameMul();
+  camTarget.pos.copy(t.look).add(t.pos.clone().sub(t.look).multiplyScalar(k));
+  camTarget.look.copy(t.look);
+}
 function setZone(z) {
   zone = z; const t = ZONES[z] || ZONES.all;
   camTarget.pos.copy(t.pos); camTarget.look.copy(t.look);
+  if (z === 'all') wideCam();
   document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.zone === z));
   document.getElementById('ceoPanel').classList.toggle('on', z === 'ceo');
   document.body.classList.toggle('hide-task', z === 'all');
@@ -960,6 +970,7 @@ function resize() {
   const a = w / h;
   camera.fov = a < 0.85 ? 62 : a < 1.15 ? 48 : 34;
   camera.updateProjectionMatrix();
+  if (zone === 'all') wideCam();
 }
 addEventListener('resize', resize); resize();
 
