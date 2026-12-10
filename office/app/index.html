@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BENNU — لوحة الشغل</title>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--orange:#FF6A00;--ink:#181411;--muted:#8A7E74;--line:#EDE3DA;--cream:#FBF3EA;--ok:#1F9D55;--warn:#B8860B;--blue:#2B6CB0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:'Alexandria',system-ui,sans-serif}
+body{padding-bottom:24px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(251,243,234,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:17px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:3px 9px}
+.logo b{color:var(--orange)}
+header .sp{flex:1}
+select,input,button{font-family:inherit;font-size:13px}
+.role{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+.role select{height:32px;border-radius:9px;border:1.5px solid var(--line);background:#fff;padding:0 8px;color:var(--ink);font-weight:600}
+.banner{margin:10px 12px 0;background:#FFF1E4;border:1px solid #FFD9BC;border-radius:12px;padding:8px 10px;font-size:11.5px;line-height:1.6;color:#8A4A12}
+.banner b{color:var(--orange)}
+main{padding:10px 12px 0;display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 6px 18px rgba(24,20,17,.05)}
+.card h2{margin:0 0 10px;font-size:14px;display:flex;align-items:center;gap:6px}
+.card h2 .n{font-size:11px;color:var(--muted);font-weight:600}
+.who{font-size:11.5px;color:var(--muted);margin:-4px 0 10px}
+.member{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.member:last-child{border-bottom:0}
+.av{width:30px;height:30px;border-radius:50%;background:var(--orange);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;flex:0 0 auto}
+.member .nm{flex:1;font-size:13px;font-weight:600}
+.tag{font-size:10.5px;padding:2px 7px;border-radius:999px;background:#F4EDE6;color:var(--muted);font-weight:600}
+.tag.owner{background:#FFE6D3;color:#B04E00}
+.tag.manager{background:#E3EEFB;color:var(--blue)}
+.tag.member{background:#E4F4EA;color:var(--ok)}
+.row{display:flex;gap:6px;margin-top:10px}
+.row input{flex:1;min-width:0;height:38px;border-radius:11px;border:1.5px solid var(--line);padding:0 10px;background:#fff}
+.row select{height:38px;border-radius:11px;border:1.5px solid var(--line);background:#fff;padding:0 6px}
+.btn{height:38px;padding:0 12px;border-radius:11px;border:1.5px solid var(--ink);background:var(--orange);color:#fff;font-weight:700;box-shadow:0 2px 0 var(--ink)}
+.btn.ghost{background:#fff;color:var(--ink)}
+.btn:disabled{opacity:.4;box-shadow:none}
+.task{border:1px solid var(--line);border-radius:13px;padding:10px;margin-bottom:9px;background:#fff}
+.task .t{font-size:13px;font-weight:700;margin-bottom:4px}
+.task .meta{font-size:11px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.st{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px}
+.st.todo{background:#F1ECE6;color:#6B6259}
+.st.doing{background:#E3EEFB;color:var(--blue)}
+.st.review{background:#FFF3D6;color:var(--warn)}
+.st.done{background:#E4F4EA;color:var(--ok)}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.acts button{height:30px;padding:0 10px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font-size:11.5px;font-weight:700;color:var(--ink)}
+.acts button.pri{background:#241F1B;border-color:#241F1B;color:#fff}
+.acts select{height:30px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font-size:11.5px}
+.empty{font-size:12px;color:var(--muted);padding:6px 0}
+.saved{font-size:11px;color:var(--muted);text-align:center;padding:4px 0 0}
+.toast{position:fixed;inset-inline:12px;bottom:14px;background:#241F1B;color:#fff;font-size:12.5px;padding:10px 12px;border-radius:12px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+footer{font-size:10.5px;color:var(--muted);text-align:center;padding:14px 12px 0;line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">BENNU<b>.</b></span>
+  <span class="sp"></span>
+  <span class="role">بتتصرف كـ
+    <select id="role">
+      <option value="owner">سيد — المالك</option>
+      <option value="manager">كريم — مدير</option>
+      <option value="member">سلمى — عضو</option>
+      <option value="viewer">مازن — مشاهد</option>
+    </select>
+  </span>
+</header>
+
+<div class="banner">
+  <b>بيانات تجريبية بالكامل.</b> الأسماء والتاسكات وهمية للعرض بس. الحالة محفوظة على الجهاز ده لوحده (localStorage) — مفيش سيرفر ولا مزامنة بين الأجهزة.
+</div>
+
+<main>
+  <section class="card">
+    <h2>الفريق <span class="n" id="mcount"></span></h2>
+    <div id="members"></div>
+    <form class="row" id="addMember">
+      <input id="mname" placeholder="اسم العضو" autocomplete="off" maxlength="24">
+      <select id="mrole">
+        <option value="member">عضو</option>
+        <option value="manager">مدير</option>
+        <option value="viewer">مشاهد</option>
+      </select>
+      <button class="btn" type="submit">ضيف</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>التاسكات <span class="n" id="tcount"></span></h2>
+    <div id="tasks"></div>
+    <form class="row" id="addTask">
+      <input id="ttitle" placeholder="عنوان التاسك" autocomplete="off" maxlength="60">
+      <button class="btn" type="submit">أضف</button>
+    </form>
+  </section>
+</main>
+
+<div class="saved" id="saved"></div>
+<footer>BENNU — لوحة شغل تجريبية. البيانات محفوظة محليًا على هذا الجهاز فقط.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'bennu.demo.board.v1';
+const ROLES = {
+  owner:   { label:'المالك', can:{addMember:true,  assign:true,  moveAny:true,  approve:true } },
+  manager: { label:'مدير',   can:{addMember:true,  assign:true,  moveAny:true,  approve:true } },
+  member:  { label:'عضو',    can:{addMember:false, assign:false, moveAny:false, approve:false} },
+  viewer:  { label:'مشاهد',  can:{addMember:false, assign:false, moveAny:false, approve:false} }
+};
+const ME = { owner:'m-owner', manager:'m-karim', member:'m-salma', viewer:'m-mazen' };
+const ST = { todo:'مطلوب', doing:'شغال عليه', review:'مراجعة', done:'خلص' };
+const STATUS_ORDER = ['todo','doing','review','done'];
+
+function seed(){
+  return {
+    members: [
+      { id:'m-owner', name:'سيد',  role:'owner'  },
+      { id:'m-karim', name:'كريم', role:'manager'},
+      { id:'m-salma', name:'سلمى', role:'member' },
+      { id:'m-mazen', name:'مازن', role:'viewer' }
+    ],
+    tasks: [
+      { id:'t1', title:'بانر إنستجرام — عرض رمضان', assignee:'m-salma', status:'doing',  updated:Date.now()-3600e3 },
+      { id:'t2', title:'خطة محتوى الأسبوع',          assignee:'m-karim', status:'review', updated:Date.now()-7200e3 }
+    ]
+  };
+}
+function load(){
+  try { const raw = localStorage.getItem(KEY); if(!raw) return seed(); const d = JSON.parse(raw);
+    if(!d || !Array.isArray(d.members) || !Array.isArray(d.tasks)) return seed(); return d;
+  } catch(e){ return seed(); }
+}
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(state)); flash('اتحفظ على الجهاز'); }
+  catch(e){ flash('مقدرتش أحفظ على الجهاز'); }
+  paintSaved();
+}
+let state = load();
+let role = 'owner';
+
+const $ = s => document.querySelector(s);
+const me = () => state.members.find(m => m.id === ME[role]);
+const can = k => !!(ROLES[role].can[k]);
+const byId = id => state.members.find(m => m.id === id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let toastT;
+function flash(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), 1800);
+}
+function paintSaved(){
+  const raw = localStorage.getItem(KEY);
+  if(!raw){ $('#saved').textContent = 'مفيش حاجة محفوظة لسه.'; return; }
+  const d = JSON.parse(raw);
+  const stamp = new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+  $('#saved').textContent = `محفوظ على الجهاز: ${d.members.length} أعضاء، ${d.tasks.length} تاسكات — آخر تحديث ${stamp}`;
+}
+
+function render(){
+  const roleLabel = ROLES[role].label;
+  $('#mcount').textContent = state.members.length + ' أعضاء';
+  $('#tcount').textContent = state.tasks.length + ' تاسك';
+
+  $('#members').innerHTML = state.members.map(m => `
+    <div class="member">
+      <span class="av">${esc(m.name.slice(0,1))}</span>
+      <span class="nm">${esc(m.name)}${m.id === ME[role] ? ' <span class="tag">(أنت)</span>' : ''}</span>
+      <span class="tag ${m.role}">${ROLES[m.role] ? ROLES[m.role].label : m.role}</span>
+    </div>`).join('');
+
+  const assignable = can('assign');
+  $('#tasks').innerHTML = state.tasks.map(t => {
+    const owner = byId(t.assignee);
+    const mine = t.assignee === ME[role];
+    const canMove = can('moveAny') || (mine && role === 'member');
+    const opts = state.members.map(m =>
+      `<option value="${m.id}" ${m.id === t.assignee ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
+    return `<div class="task" data-id="${t.id}">
+      <div class="t">${esc(t.title)}</div>
+      <div class="meta">
+        <span class="st ${t.status}">${ST[t.status]}</span>
+        <span>مسند لـ ${esc(owner ? owner.name : '—')}</span>
+      </div>
+      <div class="acts">
+        ${assignable ? `<select data-act="assign">${opts}</select>` : ''}
+        ${canMove && t.status === 'todo'  ? `<button class="pri" data-act="to-doing">ابدأ</button>` : ''}
+        ${canMove && t.status === 'doing' ? `<button class="pri" data-act="to-review">للمراجعة</button>` : ''}
+        ${can('approve') && t.status === 'review' ? `<button class="pri" data-act="to-done">اعتماد</button>` : ''}
+        ${can('approve') && t.status === 'review' ? `<button data-act="to-doing">رجّع</button>` : ''}
+        ${can('approve') && t.status === 'done' ? `<button data-act="to-review">إعادة للمراجعة</button>` : ''}
+      </div>
+    </div>`;
+  }).join('') || '<div class="empty">مفيش تاسكات.</div>';
+
+  $('#addMember').style.display = can('addMember') ? 'flex' : 'none';
+  $('#addTask').style.display = (role === 'viewer') ? 'none' : 'flex';
+  $('#role').value = role;
+  paintSaved();
+  document.body.dataset.role = role;
+}
+
+$('#role').addEventListener('change', e => { role = e.target.value; render(); flash('بقيت: ' + ROLES[role].label); });
+
+$('#addMember').addEventListener('submit', e => {
+  e.preventDefault();
+  if(!can('addMember')){ flash('دورك مايسمحش بضيف عضو'); return; }
+  const name = $('#mname').value.trim();
+  if(!name){ flash('اكتب اسم'); return; }
+  const id = 'm-' + Date.now().toString(36);
+  state.members.push({ id, name, role: $('#mrole').value });
+  $('#mname').value = '';
+  save(); render(); flash('اتضاف ' + name);
+});
+
+$('#addTask').addEventListener('submit', e => {
+  e.preventDefault();
+  if(role === 'viewer'){ flash('المشاهد مايضيفش'); return; }
+  const title = $('#ttitle').value.trim();
+  if(!title){ flash('اكتب عنوان'); return; }
+  state.tasks.push({ id:'t-' + Date.now().toString(36), title, assignee: ME[role], status:'todo', updated:Date.now() });
+  $('#ttitle').value = '';
+  save(); render(); flash('اتضاف تاسك');
+});
+
+$('#tasks').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]');
+  if(!b) return;
+  const card = b.closest('.task'); const t = state.tasks.find(x => x.id === card.dataset.id);
+  if(!t) return;
+  const act = b.dataset.act;
+  if(act === 'to-done' && !can('approve')){ flash('الاعتماد للمالك أو المدير'); return; }
+  if(act === 'to-review' && !(can('moveAny') || t.assignee === ME[role])){ flash('التاسك مش مسند ليك'); return; }
+  const next = { 'to-doing':'doing', 'to-review':'review', 'to-done':'done' }[act];
+  if(next){ t.status = next; t.updated = Date.now(); save(); render(); flash('بقى: ' + ST[next]); }
+});
+
+$('#tasks').addEventListener('change', e => {
+  const s = e.target.closest('select[data-act="assign"]');
+  if(!s) return;
+  if(!can('assign')){ flash('الإسناد للمالك أو المدير'); return; }
+  const card = s.closest('.task'); const t = state.tasks.find(x => x.id === card.dataset.id);
+  t.assignee = s.value; t.updated = Date.now();
+  save(); render(); flash('اتسند لـ ' + (byId(t.assignee) ? byId(t.assignee).name : '—'));
+});
+
+render();
+window.__board = {
+  state: () => JSON.parse(JSON.stringify(state)),
+  role: () => role,
+  setRole: r => { role = r; render(); },
+  storage: () => localStorage.getItem(KEY)
+};
+window.__ready = true;
+</script>
+</body>
+</html>
