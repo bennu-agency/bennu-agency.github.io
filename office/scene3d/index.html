@@ -432,18 +432,21 @@ const CEO_CHAIR = { x: 12.35, z: 5.1 };
   const GLASS = new THREE.MeshStandardMaterial({ color: 0xBFE3EA, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.1 });
   box(0.08, 3.4, 3.4, GLASS, 9.3, 1.7, 3.1);
   box(0.08, 3.4, 3.4, GLASS, 9.3, 1.7, 7.1);
-  box(0.1, 3.6, 0.1, mat(0x2A2E36), 9.3, 1.8, 1.4);
-  box(0.1, 3.6, 0.1, mat(0x2A2E36), 9.3, 1.8, 4.8);
-  box(0.1, 3.6, 0.1, mat(0x2A2E36), 9.3, 1.8, 5.4);
-  box(0.1, 3.6, 0.1, mat(0x2A2E36), 9.3, 1.8, 8.6);
-  box(0.16, 3.6, 7.4, W, 14.1, 1.8, 5.0);
-  box(5.0, 3.6, 0.16, W, 11.6, 1.8, 1.3);
+  for (const zz of [1.4, 4.8, 5.4, 8.6]) box(0.05, 3.5, 0.05, mat(0xC9CFD8), 9.3, 1.75, zz);
+  box(0.05, 3.5, 7.4, GLASS, 14.1, 1.75, 5.0);
+  box(5.0, 3.5, 0.05, GLASS, 11.6, 1.75, 1.3);
+  /* slim light frame on the two glass sides */
+  box(0.06, 0.06, 7.4, mat(0xC9CFD8), 14.1, 3.45, 5.0);
+  box(0.06, 0.06, 7.4, mat(0xC9CFD8), 14.1, 0.06, 5.0);
+  box(5.0, 0.06, 0.06, mat(0xC9CFD8), 11.6, 3.45, 1.3);
+  box(5.0, 0.06, 0.06, mat(0xC9CFD8), 11.6, 0.06, 1.3);
   /* front wall left open so the camera can see inside the CEO office */
   /* door frame + open door */
-  box(0.22, 2.7, 0.12, mat(C.dark), 9.3, 1.35, CEO_DOOR_Z - 0.62);
-  box(0.22, 2.7, 0.12, mat(C.dark), 9.3, 1.35, CEO_DOOR_Z + 0.62);
+  box(0.05, 2.6, 0.05, mat(0xC9CFD8), 9.3, 1.3, CEO_DOOR_Z - 0.62);
+  box(0.05, 2.6, 0.05, mat(0xC9CFD8), 9.3, 1.3, CEO_DOOR_Z + 0.62);
   const door = new THREE.Group(); door.position.set(9.36, 0, CEO_DOOR_Z - 0.55); door.rotation.y = -1.15; scene.add(door);
-  box(0.06, 2.5, 1.1, mat(0xE9D7C2), 0, 1.25, 0.55, door);
+  box(0.04, 2.5, 1.1, GLASS, 0, 1.25, 0.55, door);
+  box(0.05, 2.5, 0.05, mat(0xC9CFD8), 0, 1.25, 0.02, door);
   box(0.09, 0.09, 0.09, mat(C.orange), 0.06, 1.15, 1.0, door);
   /* desk */
   box(3.0, 0.12, 1.3, mat(0xF7F8FA), 12.0, 0.8, CEO_DOOR_Z);
@@ -474,9 +477,9 @@ const CEO_CHAIR = { x: 12.35, z: 5.1 };
   g3.fillText('مكتب سيد', 512, 100);
   g3.font = 'bold 44px Arial'; g3.fillText('CEO OFFICE', 512, 190);
   const big = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv2) }));
-  big.position.set(11.6, 3.45, 8.66); scene.add(big);
-  /* plaque is mounted on the front glass frame */
-  box(5.2, 0.09, 0.09, mat(0xC9CFD8), 11.6, 2.95, 8.70);
+  big.position.set(11.6, 3.62, 8.72); scene.add(big);
+  /* top frame the plaque sits on */
+  box(5.0, 0.06, 0.06, mat(0xC9CFD8), 11.6, 3.45, 8.72);
   /* chair behind the desk, facing the camera */
   box(0.7, 0.1, 0.7, mat(0x2A2E36), 11.75, 0.46, CEO_DOOR_Z - 0.95);
 })();
