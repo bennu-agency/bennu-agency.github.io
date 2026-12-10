@@ -235,11 +235,11 @@ function desk(x, z, dept, rot = 0) {
   if (dept === 'trade') {
     /* trading monitor with real 3D candles (no textures) */
     box(1.52, 0.92, 0.06, mat(0x14161C), 0, 1.46, -0.44, g);
-    box(1.42, 0.82, 0.02, new THREE.MeshBasicMaterial({ color: 0x0A0E16 }), 0, 1.46, -0.405, g);
-    box(1.42, 0.06, 0.02, new THREE.MeshBasicMaterial({ color: 0xFF6A00 }), 0, 1.84, -0.405, g);
+    box(1.44, 0.84, 0.02, new THREE.MeshBasicMaterial({ color: 0x0A0E16 }), 0, 1.46, -0.478, g);
+    box(1.44, 0.05, 0.02, new THREE.MeshBasicMaterial({ color: 0xFF6A00 }), 0, 1.855, -0.486, g);
     const candles = [];
     for (let i = 0; i < 24; i++) {
-      const m = box(0.04, 0.2, 0.02, new THREE.MeshBasicMaterial({ color: 0x2ECC71 }), -0.64 + i * 0.056, 1.44, -0.392, g);
+      const m = box(0.042, 0.2, 0.02, new THREE.MeshBasicMaterial({ color: 0x2ECC71 }), -0.63 + i * 0.055, 1.44, -0.488, g);
       candles.push({ m, base: 1.44 });
     }
     TRADE_SCREENS.push({ candles });
