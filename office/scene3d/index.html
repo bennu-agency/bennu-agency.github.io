@@ -639,7 +639,7 @@ function clearAgents() {
 function buildPeople() {
   clearAgents();
   const list = MEMBERS.length ? MEMBERS : [{ id: 'm-owner', name: 'سيد', role: 'owner' }];
-  const capped = list.slice(0, Math.min(list.length, LOW ? 14 : 24));
+  const capped = list.slice(0, Math.min(list.length, 24));
   const picked = {};
   capped.forEach((m, i) => {
     const dept = DEPTS[i % DEPTS.length];
