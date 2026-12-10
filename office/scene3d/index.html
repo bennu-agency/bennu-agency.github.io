@@ -251,10 +251,8 @@ for (const dept of Object.keys(LAYOUT)) for (const [x, z] of LAYOUT[dept]) desk(
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 288;
     const tex = new THREE.CanvasTexture(cv);
     /* a bigger trading monitor standing above the desk */
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.52), new THREE.MeshBasicMaterial({ map: tex }));
-    plane.position.set(0, 1.18, -0.355);
-    plane.rotation.y = Math.PI;
-    d.group.add(plane);
+    box(1.52, 0.92, 0.06, mat(0x14161C), 0, 1.46, -0.44, d.group);
+    box(1.42, 0.82, 0.04, new THREE.MeshBasicMaterial({ map: tex }), 0, 1.46, -0.40, d.group);
     if (d.screen) d.screen.material = new THREE.MeshBasicMaterial({ color: 0x0A0E16 });
     const series = [];
     let p = 100;
