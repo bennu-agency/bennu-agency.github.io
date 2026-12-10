@@ -188,11 +188,13 @@ box(0.06, 3.4, 0.06, mat(0xC9CFD8), -3.6, 1.7, -3.2, room);
 box(0.06, 3.4, 0.06, mat(0xC9CFD8), 3.6, 1.7, -3.2, room);
 box(0.06, 3.4, 0.06, mat(0xC9CFD8), -3.6, 1.7, 0, room);
 /* meeting table */
-const rtop = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.14, 28), mat(0xF7F8FA)); rtop.position.set(0, 0.92, 0); rtop.castShadow = true; room.add(rtop);
-const rpole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.86, 12), mat(0x2A2E36)); rpole.position.set(0, 0.46, 0); room.add(rpole);
-for (let i = 0; i < 6; i++) {
-  const ang = i * Math.PI / 3, cx = Math.cos(ang) * 2.15, cz = Math.sin(ang) * 2.15;
-  const ch = new THREE.Group(); ch.position.set(cx, 0, cz); ch.rotation.y = -ang + Math.PI / 2; room.add(ch);
+/* long rectangular board table, seats 14 */
+const rtop = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 1.7), mat(0xF7F8FA)); rtop.position.set(0, 0.92, 0); rtop.castShadow = true; room.add(rtop);
+for (const lx of [-2.6, 2.6]) for (const lz of [-0.6, 0.6]) box(0.16, 0.86, 0.16, mat(0x2A2E36), lx, 0.46, lz, room);
+for (let i = 0; i < 14; i++) {
+  const side = i < 7 ? -1 : 1;
+  const cx = -2.55 + (i % 7) * 0.85, cz = side * 1.32;
+  const ch = new THREE.Group(); ch.position.set(cx, 0, cz); ch.rotation.y = side < 0 ? 0 : Math.PI; room.add(ch);
   box(0.56, 0.08, 0.56, mat(0x6B7280), 0, 0.44, 0, ch);
   box(0.56, 0.56, 0.08, mat(0x6B7280), 0, 0.74, 0.26, ch);
   box(0.09, 0.44, 0.09, mat(0x2A2E36), 0, 0.22, 0, ch);
@@ -652,6 +654,13 @@ function buildPeople() {
       try { a = spawn(m, i, DESKS.indexOf(own), models[(j + k) % models.length]); }
       catch (err) { console.warn('spawn failed', models[(j + k) % models.length], err && err.message); a = null; }
     }
+    if (!a) {
+      /* retry with any already-loaded model so no desk is left empty */
+      const fallback = Object.keys(proto).filter(k => proto[k] && proto[k].g);
+      for (let k = 0; k < fallback.length && !a; k++) {
+        try { a = spawn(m, i, DESKS.indexOf(own), fallback[k]); } catch (err) { a = null; }
+      }
+    }
     if (!a) return;
     /* mouse prop next to the keyboard */
     const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.18), mat(C.dark));
@@ -1089,7 +1098,7 @@ setInterval(async () => { const ok = await loadData(); if (ok) refreshTaskLabels
 window.__demo = {
   agents, standUp, sitDown, wander, goTo, command, setZone,
   walkAll() { agents.forEach((a, i) => setTimeout(() => wander(a), i * 250)); },
-  meetAll() { agents.slice(0, 6).forEach((a, i) => toMeeting(a, i)); },
+  meetAll() { agents.forEach((a, i) => toMeeting(a, i)); },
   walkThenSit(i = 2, spot = { x: 1.6, z: 8.4 }) {
     const a = agents[i]; clearTimeout(a.timer);
     goTo(a, spot, () => { a.timer = setTimeout(() => sitDown(a), 700); });
