@@ -233,14 +233,16 @@ function desk(x, z, dept, rot = 0) {
   const wp = new THREE.Vector3(0, 0, 0.95).applyAxisAngle(new THREE.Vector3(0, 1, 0), R).add(seat);
   const facing = rot; // character faces the camera, screen in front of them
   if (dept === 'trade') {
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 288;
-    const tex = new THREE.CanvasTexture(cv);
+    /* trading monitor with real 3D candles (no textures) */
     box(1.52, 0.92, 0.06, mat(0x14161C), 0, 1.46, -0.44, g);
-    box(1.42, 0.82, 0.04, new THREE.MeshBasicMaterial({ map: tex }), 0, 1.46, -0.40, g);
-    const series = [];
-    let v = 100;
-    for (let i = 0; i < 30; i++) { v += (Math.random() - 0.48) * 7; series.push(v); }
-    TRADE_SCREENS.push({ g: cv.getContext('2d'), tex, series });
+    box(1.42, 0.82, 0.02, new THREE.MeshBasicMaterial({ color: 0x0A0E16 }), 0, 1.46, -0.405, g);
+    box(1.42, 0.06, 0.02, new THREE.MeshBasicMaterial({ color: 0xFF6A00 }), 0, 1.84, -0.405, g);
+    const candles = [];
+    for (let i = 0; i < 24; i++) {
+      const m = box(0.04, 0.2, 0.02, new THREE.MeshBasicMaterial({ color: 0x2ECC71 }), -0.64 + i * 0.056, 1.44, -0.392, g);
+      candles.push({ m, base: 1.44 });
+    }
+    TRADE_SCREENS.push({ candles });
   }
   DESKS.push({ x, z, dept, chairPos: wp, rot: facing, screen: scr, group: g });
   return g;
@@ -254,44 +256,20 @@ const LAYOUT = {
 };
 for (const dept of Object.keys(LAYOUT)) for (const [x, z] of LAYOUT[dept]) desk(x, z, dept);
 
-/* trading corner: live candlestick charts on the trading desks */
+/* trading corner: the candles move like a live chart */
 (function () {
-  const screens = TRADE_SCREENS;
-  if (!screens.length) return;
-  function paint(sc) {
-    const g = sc.g, W = 512, H = 288, s = sc.series;
-    g.fillStyle = '#0A0E16'; g.fillRect(0, 0, W, H);
-    g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 1;
-    for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(0, i * H / 6); g.lineTo(W, i * H / 6); g.stroke(); }
-    const lo = Math.min(...s) - 4, hi = Math.max(...s) + 4, rng = Math.max(1, hi - lo);
-    const bw = W / s.length;
-    for (let i = 0; i < s.length; i++) {
-      const v = s[i], prev = i ? s[i - 1] : v, up = v >= prev;
-      const y = H - ((v - lo) / rng) * (H - 30) - 15;
-      const py = H - ((prev - lo) / rng) * (H - 30) - 15;
-      const h = Math.max(6, Math.abs(y - py));
-      g.strokeStyle = up ? '#2ECC71' : '#E74C3C';
-      g.fillStyle = up ? '#2ECC71' : '#E74C3C';
-      g.beginPath(); g.moveTo(i * bw + bw / 2, y - 8); g.lineTo(i * bw + bw / 2, y + h + 8); g.stroke();
-      g.fillRect(i * bw + bw * 0.2, Math.min(y, py), bw * 0.6, h);
-    }
-    g.fillStyle = '#FF6A00'; g.fillRect(0, 0, W, 26);
-    g.fillStyle = '#fff'; g.font = 'bold 18px Arial'; g.textAlign = 'left';
-    g.fillText('BENNU TRADING', 12, 19);
-    g.textAlign = 'right';
-    g.fillStyle = s[s.length - 1] >= s[s.length - 2] ? '#2ECC71' : '#E74C3C';
-    g.fillText(s[s.length - 1].toFixed(2), W - 12, 19);
-    sc.tex.needsUpdate = true;
-  }
-  screens.forEach(paint);
+  if (!TRADE_SCREENS.length) return;
+  const pick = () => Math.random() < 0.55 ? 0x2ECC71 : 0xE74C3C;
   setInterval(() => {
-    screens.forEach(sc => {
-      const last = sc.series[sc.series.length - 1];
-      sc.series.push(last + (Math.random() - 0.48) * 7);
-      if (sc.series.length > 30) sc.series.shift();
-      paint(sc);
+    TRADE_SCREENS.forEach(sc => {
+      sc.candles.forEach((c, i) => {
+        const h = 0.06 + Math.random() * 0.5;
+        c.m.scale.y = h / 0.2;
+        c.m.position.y = c.base + (Math.random() - 0.5) * 0.34;
+        c.m.material.color.setHex(pick());
+      });
     });
-  }, 1200);
+  }, 1100);
 
   /* sign above the corner */
   const cv = document.createElement('canvas'); cv.width = 768; cv.height = 192;
