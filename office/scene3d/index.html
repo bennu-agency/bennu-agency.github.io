@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BENNU — المكتب 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--orange:#FF6A00;--ink:#181411;--muted:#8A7E74;--line:#EDE3DA;--cream:#FBF3EA}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:'Alexandria',system-ui,sans-serif;background:var(--cream);color:var(--ink)}
+#c{position:fixed;inset:0;display:block}
+.lbl{position:fixed;transform:translate(-50%,-100%);background:rgba(255,255,255,.95);border:1.5px solid var(--orange);border-radius:7px;padding:0 5px;font-size:10px;font-weight:600;white-space:nowrap;pointer-events:none;z-index:6;display:none}
+.lbl.on{display:block}
+.bub{position:fixed;transform:translate(-50%,-100%);background:#fff;border:2px solid var(--ink);border-radius:12px;padding:5px 8px;font-size:11.5px;max-width:190px;box-shadow:0 6px 16px rgba(0,0,0,.16);z-index:12;display:none}
+.bub.on{display:block}
+.top{position:fixed;top:0;inset-inline:0;display:flex;align-items:center;gap:8px;padding:9px 11px;z-index:20}
+.logo{font-weight:800;font-size:17px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:3px 9px}
+.logo b{color:var(--orange)}
+.spacer{flex:1}
+.chips{display:flex;gap:5px;overflow:auto;max-width:72vw}
+.chip{font-family:inherit;font-size:11px;padding:5px 9px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--muted);white-space:nowrap;cursor:pointer}
+.chip.on{background:#241F1B;border-color:#241F1B;color:#fff;font-weight:600}
+.panel{position:fixed;inset-inline:9px;bottom:9px;z-index:20;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 28px rgba(24,20,17,.16);padding:8px 9px}
+.row{display:flex;gap:6px;align-items:center}
+.mic{width:42px;height:42px;flex:0 0 auto;border-radius:50%;border:2px solid #241F1B;background:var(--orange);color:#fff;font-size:18px;box-shadow:0 3px 0 #241F1B;cursor:pointer}
+input{flex:1;min-width:0;height:38px;border-radius:11px;border:2px solid #241F1B;padding:0 10px;font-family:inherit;font-size:13px}
+button{font-family:inherit;cursor:pointer}
+.send,.meet{height:38px;padding:0 11px;border-radius:11px;border:2px solid #241F1B;font-size:12.5px;font-weight:700;box-shadow:0 3px 0 #241F1B}
+.send{background:#fff}.meet{background:var(--orange);color:#fff}
+.hint{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.5}
+.ans{display:none;margin-top:6px;font-size:12px;line-height:1.55;background:#FFF7F0;border:1px solid #FFE0C7;border-radius:10px;padding:6px 8px}
+.ans.show{display:block}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <span class="logo">BENNU<b>.</b></span>
+  <div class="spacer"></div>
+  <div class="chips" id="chips">
+    <button class="chip on" data-zone="all">الكل</button>
+    <button class="chip" data-zone="mgmt">الإدارة</button>
+    <button class="chip" data-zone="prod">إنتاج وتسليم</button>
+    <button class="chip" data-zone="sales">تسويق ومبيعات</button>
+    <button class="chip" data-zone="ops">عمليات</button>
+    <button class="chip" data-zone="room">القاعة</button>
+  </div>
+</div>
+<div class="panel">
+  <div class="row">
+    <button class="mic" id="mic">🎤</button>
+    <input id="in" placeholder="اتكلم أو اكتب…" autocomplete="off">
+    <button class="send" id="send">إرسال</button>
+    <button class="meet" id="meet">اجتماع</button>
+  </div>
+  <div class="hint" id="hint">دوس على أي شخص واتكلم معاه. جرّب: «قوم»، «اقعد»، «تعال»، «اجتماع».</div>
+  <div class="ans" id="ans"></div>
+</div>
+<script type="importmap">
+{ "imports": { "three": "./three.module.js", "three/addons/": "./jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './jsm/loaders/GLTFLoader.js';
+import { clone as skeletonClone } from './jsm/utils/SkeletonUtils.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xFBF3EA);
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
+
+/* lights */
+scene.add(new THREE.HemisphereLight(0xfff6ec, 0xd9c3ab, 1.05));
+const sun = new THREE.DirectionalLight(0xfff2e2, 1.6);
+sun.position.set(-9, 16, 11); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+const d = 16; Object.assign(sun.shadow.camera, { left: -d, right: d, top: d, bottom: -d, near: 1, far: 60 });
+scene.add(sun); scene.add(sun.target);
+
+/* palette */
+const C = { wood: 0xE8C9A0, woodDark: 0xCBA478, orange: 0xFF6A00, wall: 0xFDF6EE, glass: 0xBFE3EA, dark: 0x2B2622, chair: 0x33302C, metal: 0x9A9A9A, cream: 0xFFF3E4, green: 0x3FA45B };
+const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0.02, ...o });
+const box = (w, h, dp, m, x, y, z, parent = scene) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, dp), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; parent.add(b); return b; };
+
+/* floor */
+const floor = new THREE.Mesh(new THREE.BoxGeometry(26, 0.4, 18), mat(C.wood));
+floor.position.y = -0.2; floor.receiveShadow = true; scene.add(floor);
+/* rug */
+const rug = new THREE.Mesh(new THREE.BoxGeometry(5, 0.06, 4), mat(0xF2A15C));
+rug.position.set(8.2, 0.03, -4.6); rug.receiveShadow = true; scene.add(rug);
+
+/* walls */
+const wallH = 6;
+box(26, wallH, 0.3, mat(C.wall), 0, wallH / 2, -9);
+box(0.3, wallH, 18, mat(C.wall), -13, wallH / 2, 0);
+/* windows on back wall */
+for (const x of [-8.5, -4.2, 0.1]) { box(3.4, 2.6, 0.12, mat(0xCFE9F2, { emissive: 0x9FD6E8, emissiveIntensity: 0.35, roughness: 0.15 }), x, 3.6, -8.8); }
+/* BENNU orange band */
+box(26, 0.5, 0.34, mat(C.orange), 0, 5.4, -8.85);
+
+/* meeting room (glass) */
+const room = new THREE.Group(); room.position.set(8.2, 0, -4.6); scene.add(room);
+const glassM = new THREE.MeshStandardMaterial({ color: C.glass, transparent: true, opacity: 0.35, roughness: 0.1, metalness: 0.1 });
+box(7.2, 3.6, 0.1, glassM, 0, 1.8, -3.2, room);
+box(0.1, 3.6, 6.4, glassM, -3.6, 1.8, 0, room);
+box(0.12, 3.7, 0.12, mat(C.dark), -3.6, 1.85, -3.2, room);
+/* meeting table */
+box(3.4, 0.16, 1.5, mat(0xF3DCC0), 0, 1.0, 0, room);
+box(0.25, 1.0, 0.25, mat(C.woodDark), -1.4, 0.5, -0.5, room);
+box(0.25, 1.0, 0.25, mat(C.woodDark), 1.4, 0.5, -0.5, room);
+box(0.25, 1.0, 0.25, mat(C.woodDark), -1.4, 0.5, 0.5, room);
+box(0.25, 1.0, 0.25, mat(C.woodDark), 1.4, 0.5, 0.5, room);
+
+/* desks */
+const SEAT_H = 0.44;              // chair cushion top; characters sit on this line
+const DESKS = [];
+function desk(x, z, dept, rot = 0) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
+  box(2.6, 0.1, 1.3, mat(0xF6E4CE), 0, 0.76, 0, g);            // top
+  box(0.14, 0.76, 1.2, mat(C.woodDark), -1.2, 0.38, 0, g);     // legs
+  box(0.14, 0.76, 1.2, mat(C.woodDark), 1.2, 0.38, 0, g);
+  box(2.4, 0.12, 0.07, mat(C.orange), 0, 0.82, -0.58, g);      // low orange trim
+  box(0.86, 0.52, 0.05, mat(0x2B3038, { roughness: 0.4 }), 0.92, 1.06, -0.3, g);
+  box(0.76, 0.4, 0.02, mat(0x9FD6E8, { emissive: 0x7FC7DE, emissiveIntensity: 0.5 }), 0.92, 1.06, -0.27, g);
+  box(0.16, 0.1, 0.16, mat(C.dark), 0.92, 0.8, -0.34, g);
+  const chair = new THREE.Group(); chair.position.set(0, 0, 0.95); g.add(chair);
+  box(0.66, 0.09, 0.66, mat(C.chair), 0, SEAT_H - 0.045, 0, chair);
+  box(0.66, 0.66, 0.09, mat(C.chair), 0, SEAT_H + 0.31, 0.3, chair);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, SEAT_H - 0.09, 8), mat(0x555049)); pole.position.set(0, (SEAT_H - 0.09) / 2, 0); chair.add(pole);
+  box(0.7, 0.06, 0.12, mat(0x555049), 0, 0.05, 0, chair);
+  box(0.12, 0.06, 0.7, mat(0x555049), 0, 0.05, 0, chair);
+  const seat = new THREE.Vector3(x, 0, z);
+  const wp = new THREE.Vector3(0, 0, 0.95).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot).add(seat);
+  const facing = rot + Math.PI; // character looks toward -z of desk (screen)
+  DESKS.push({ x, z, dept, chairPos: wp, rot: facing });
+  return g;
+}
+const LAYOUT = {
+  mgmt: [[-10.4, -3.4], [-7.2, -3.4]],
+  prod: [[-9.6, 1.4], [-6.4, 1.4], [-3.2, 1.4], [0, 1.4]],
+  sales: [[-9.6, 5.4], [-6.4, 5.4], [-3.2, 5.4]],
+  ops: [[1.2, 5.6], [4.4, 5.6], [7.6, 5.6]]
+};
+for (const dept of Object.keys(LAYOUT)) for (const [x, z] of LAYOUT[dept]) desk(x, z, dept);
+
+/* plants */
+for (const [x, z] of [[-12.2, -8.2], [12.2, -8.2], [-12.2, 7.6], [12.2, 7.6], [-1.4, -7.6]]) {
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.26, 0.6, 10), mat(0xE9E2D8)); pot.position.set(x, 0.3, z); pot.castShadow = true; scene.add(pot);
+  const leaves = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 0), mat(C.green, { flatShading: true })); leaves.position.set(x, 1.25, z); leaves.castShadow = true; scene.add(leaves);
+}
+
+/* roster */
+const PEOPLE = [
+  { label: 'سيد · المالك', dept: 'mgmt', tint: 0xFF6A00 },
+  { label: 'بينو · مساعد AI', dept: 'mgmt', tint: 0x2B6CB0 },
+  { label: 'يوتيوب وتيك توك', dept: 'prod', tint: 0x1F9D55 },
+  { label: 'ContentRewards', dept: 'prod', tint: 0x9B59B6 },
+  { label: 'موقع اللؤلؤة', dept: 'prod', tint: 0xE0A100 },
+  { label: 'تطبيق BENNU', dept: 'prod', tint: 0xD9556A },
+  { label: 'SEO', dept: 'sales', tint: 0x2E7D4F },
+  { label: 'جذب العملاء', dept: 'sales', tint: 0x345C99 },
+  { label: 'إنستجرام', dept: 'sales', tint: 0x8E44AD },
+  { label: 'بريد التوظيف', dept: 'ops', tint: 0xB8860B },
+  { label: 'بحث العمل', dept: 'ops', tint: 0x16A085 },
+  { label: 'المكتب الافتراضي', dept: 'ops', tint: 0xC0392B }
+];
+
+/* characters — Quaternius "Ultimate Animated Character Pack", CC0 */
+const loader = new GLTFLoader();
+const MODELS = ['Suit_Male', 'Suit_Female', 'Casual_Male', 'Casual_Female', 'Worker_Male', 'Worker_Female'];
+const PICK = { mgmt: ['Suit_Male', 'Suit_Female'], prod: ['Casual_Female', 'Casual_Male'], sales: ['Suit_Female', 'Casual_Male', 'Suit_Male'], ops: ['Worker_Male', 'Worker_Female'] };
+const CHAR_H = 1.72;
+const proto = {};
+for (const m of MODELS) {
+  const g = await loader.loadAsync('./models/' + m + '.glb');
+  const clips = {}; g.animations.forEach(c => clips[c.name] = c);
+  const root = g.scene;
+  const wy = n => root.getObjectByName(n).getWorldPosition(new THREE.Vector3()).y;
+  root.updateMatrixWorld(true);
+  /* height comes from the skeleton (skinned-mesh bounds are the bind pose, not the figure) */
+  const headY = wy('Head'), footY0 = Math.min(wy('FootL'), wy('FootR'));
+  const scale = CHAR_H / (headY - footY0 + 0.09);
+  root.scale.setScalar(scale);
+  root.updateMatrixWorld(true);
+  /* measure the seated pose so the hips land on the cushion and the feet on the floor */
+  const probe = new THREE.AnimationMixer(root);
+  probe.clipAction(clips.SitDown).play();
+  probe.setTime(clips.SitDown.duration - 0.001);
+  root.updateMatrixWorld(true);
+  const hipsY = wy('Hips'), footY = Math.min(wy('FootL'), wy('FootR'));
+  probe.stopAllAction(); root.updateMatrixWorld(true);
+  proto[m] = { g, clips, scale, sitOffset: -footY, dbg: { scale: +scale.toFixed(3), headY: +headY.toFixed(3), hipsY: +hipsY.toFixed(3), footY: +footY.toFixed(3), sit: +(-footY).toFixed(3) } };
+}
+const agents = [];
+
+function spawn(p, i, deskIdx, modelName) {
+  const P = proto[modelName];
+  const root = skeletonClone(P.g.scene);
+  root.scale.setScalar(P.scale);
+  const tint = new THREE.Color(p.tint);
+  const SKINS = [0xEBB98D, 0xC98F62, 0x9C6642, 0xF2CFAC, 0x7C4B2B, 0xD9A377];
+  const HAIRS = [0x241812, 0x3B2417, 0x121012, 0x5A3A1E, 0x2B1D14, 0x6B4A2A];
+  const skin = new THREE.Color(SKINS[i % SKINS.length]);
+  const hair = new THREE.Color(HAIRS[(i * 3 + 1) % HAIRS.length]);
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+    const paint = m => {
+      const c = m.clone();
+      const nm = (m.name || '').toLowerCase();
+      if (nm === 'skin' || nm === 'face') c.color.copy(skin).lerp(new THREE.Color(0xffffff), nm === 'face' ? 0.12 : 0);
+      else if (nm === 'hair') c.color.copy(hair);
+      else if (nm === 'shirt') c.color.copy(tint);
+      else if (nm === 'vest') c.color.copy(tint);
+      else if (nm === 'hat') c.color.setHex(0x2B2622);
+      else if (nm === 'pants') c.color.setHex(0x2E3440);
+      else if (nm === 'belt') c.color.setHex(0x1A1614);
+      else if (nm === 'black') c.color.setHex(0x1C1917);
+      else if (nm === 'details') c.color.setHex(0x8A7E74);
+      c.roughness = 0.8; c.metalness = 0.02;
+      return c;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(paint) : paint(o.material);
+  });
+  const dsk = DESKS[deskIdx];
+  root.position.set(dsk.chairPos.x, P.sitOffset, dsk.chairPos.z);
+  root.rotation.y = dsk.rot;
+  scene.add(root);
+  const mixer = new THREE.AnimationMixer(root);
+  const actions = {};
+  for (const n of ['Idle', 'Walk', 'Run', 'SitDown', 'StandUp', 'Victory']) if (P.clips[n]) actions[n] = mixer.clipAction(P.clips[n]);
+  const el = document.createElement('div'); el.className = 'lbl'; el.textContent = p.label; document.body.appendChild(el);
+  const bub = document.createElement('div'); bub.className = 'bub'; document.body.appendChild(bub);
+  const a = { ...p, model: modelName, root, mixer, actions, el, bub, desk: dsk, sitOffset: P.sitOffset, state: 'sit', path: [], t: 0, speed: 1.5 };
+  agents.push(a);
+  play(a, 'SitDown', 0, true);
+  return a;
+}
+function play(a, name, fade = 0.25, once = false) {
+  const next = a.actions[name];
+  if (!next) return;
+  for (const k in a.actions) { const act = a.actions[k]; if (act !== next && act.isRunning()) act.fadeOut(fade); }
+  next.reset();
+  next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+  next.clampWhenFinished = once;
+  if (fade > 0) next.fadeIn(fade); else next.setEffectiveWeight(1);
+  next.play();
+  a.anim = name;
+}
+const picked = {};
+PEOPLE.forEach((p, i) => {
+  const own = DESKS.filter(d => d.dept === p.dept)[i % DESKS.filter(d => d.dept === p.dept).length];
+  const list = PICK[p.dept] || MODELS;
+  const j = (picked[p.dept] = (picked[p.dept] === undefined ? 0 : picked[p.dept] + 1));
+  spawn(p, i, DESKS.indexOf(own), list[j % list.length]);
+});
+
+/* walking */
+function goTo(a, target, onArrive) {
+  a.path = [new THREE.Vector3(target.x, 0, target.z)];
+  a.onArrive = onArrive;
+  a.root.position.y = 0;
+  play(a, 'Walk');
+  a.state = 'walk';
+  a.root.rotation.y = Math.atan2(target.x - a.root.position.x, target.z - a.root.position.z);
+}
+function walkTarget(a) {
+  // wander to a random spot in the aisle
+  const spots = [[-11.5, 3.4], [-5.5, 3.4], [0.5, 3.2], [4.5, 3.2], [-1.5, -1.2], [6.5, 0.5], [10.5, 2.0], [-11.8, 0.2]];
+  const s = spots[Math.floor(Math.random() * spots.length)];
+  return { x: s[0], z: s[1] };
+}
+function tickWalk(dt) {
+  for (const a of agents) {
+    if (a.state !== 'walk' || !a.path.length) continue;
+    const t = a.path[0];
+    const pos = a.root.position;
+    const dx = t.x - pos.x, dz = t.z - pos.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.12) {
+      a.path.shift();
+      if (!a.path.length) {
+        a.state = 'idle';
+        if (a.onArrive) { const f = a.onArrive; a.onArrive = null; f(a); }
+      }
+      continue;
+    }
+    const step = a.speed * dt;
+    pos.x += (dx / dist) * step; pos.z += (dz / dist) * step;
+    a.root.rotation.y = Math.atan2(dx, dz);
+  }
+}
+
+/* camera + zones */
+const ZONES = {
+  all: { pos: new THREE.Vector3(0, 10.5, 21), look: new THREE.Vector3(0, 1.0, -0.5) },
+  mgmt: { pos: new THREE.Vector3(-8.8, 6.0, 6.0), look: new THREE.Vector3(-8.8, 1.0, -3.2) },
+  prod: { pos: new THREE.Vector3(-4.8, 5.6, 10.5), look: new THREE.Vector3(-4.8, 1.0, 1.2) },
+  sales: { pos: new THREE.Vector3(-6.4, 8.0, 13.5), look: new THREE.Vector3(-6.4, 0.6, 5.2) },
+  ops: { pos: new THREE.Vector3(4.4, 8.0, 14.5), look: new THREE.Vector3(4.4, 0.6, 5.4) },
+  room: { pos: new THREE.Vector3(9.5, 7.0, 5.0), look: new THREE.Vector3(8.2, 0.8, -4.4) }
+};
+let camTarget = { pos: ZONES.all.pos.clone(), look: ZONES.all.look.clone() };
+let zone = 'all';
+function setZone(z) {
+  zone = z; const t = ZONES[z] || ZONES.all;
+  camTarget.pos.copy(t.pos); camTarget.look.copy(t.look);
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.zone === z));
+  agents.forEach(a => a.el.classList.toggle('on', z === 'all' ? false : a.dept === z));
+}
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => setZone(c.dataset.zone));
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+/* project labels */
+const v = new THREE.Vector3();
+function project(pos, yOff = 1.35) {
+  v.set(pos.x, yOff, pos.z).project(camera);
+  return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight };
+}
+function layoutLabels() {
+  for (const a of agents) {
+    const p = project(a.root.position, 1.55);
+    a.el.style.left = p.x + 'px'; a.el.style.top = p.y + 'px';
+    if (a.bub.classList.contains('on')) { const b = project(a.root.position, 2.05); a.bub.style.left = b.x + 'px'; a.bub.style.top = b.y + 'px'; }
+  }
+}
+
+/* actions */
+function standUp(a) {
+  clearTimeout(a.timer);
+  play(a, 'StandUp', 0.12, true);
+  a.state = 'stand';
+  a.timer = setTimeout(() => { a.root.position.y = 0; play(a, 'Idle', 0.2); a.state = 'idle'; }, 1150);
+  say(a.label + ' قام من مكتبه.');
+}
+function sitDown(a) {
+  clearTimeout(a.timer);
+  goTo(a, a.desk.chairPos, () => {
+    a.root.rotation.y = a.desk.rot;
+    a.root.position.y = a.sitOffset;
+    play(a, 'SitDown', 0.15, true);
+    a.state = 'sit';
+  });
+}
+function wander(a) { clearTimeout(a.timer); goTo(a, walkTarget(a), () => { a.timer = setTimeout(() => sitDown(a), 900); }); }
+function toMeeting(a, i) {
+  const spots = [[6.6, -4.2], [9.6, -4.2], [6.6, -5.6], [9.6, -5.6], [8.1, -3.4], [8.1, -6.2]];
+  const s = spots[i % spots.length];
+  goTo(a, { x: s[0], z: s[1] }, () => { play(a, 'Idle'); a.state = 'idle'; });
+}
+function bubble(a, text) { a.bub.textContent = text; a.bub.classList.add('on'); setTimeout(() => a.bub.classList.remove('on'), 6000); }
+const ansEl = document.getElementById('ans');
+function say(t) { ansEl.textContent = t; ansEl.classList.add('show'); }
+
+const hintEl = document.getElementById('hint');
+let addressed = null;
+function norm(s) { return String(s || '').replace(/[\u064B-\u0652]/g, '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
+function match(t) {
+  const n = norm(t); let best = null, sc = 0;
+  agents.forEach(a => { const k = norm(a.label); let s = 0; if (k && n.includes(k)) s += k.length; k.split(' ').forEach(w => { if (w.length > 2 && n.includes(w)) s += w.length * 0.7; }); if (s > sc) { sc = s; best = a; } });
+  return sc >= 3 ? best : null;
+}
+function command(text) {
+  const n = norm(text);
+  const who = match(text) || addressed;
+  const vStand = /قوم|قم|وقف/.test(n), vSit = /اقعد|اقعدي|قعود|اجلس|اقعد/.test(n), vCome = /تعال|هنا|تعالي/.test(n);
+  const vRoom = /قاعه|اجتماع|ميتنج/.test(n), vWalk = /اتحرك|تمشى|امشى|لف/.test(n);
+  if (vRoom) {
+    const list = who ? [who] : agents.slice(0, 6);
+    list.forEach((a, i) => toMeeting(a, i));
+    say('تمام، ' + (who ? who.label : 'الستة') + ' رايحين القاعة.');
+    return;
+  }
+  if (!who) { say('مش لاقي مين تقصد. دوس على الشخص نفسه الأول، أو اكتب اسمه.'); return; }
+  if (vStand) { standUp(who); bubble(who, 'قمت'); return; }
+  if (vSit) { sitDown(who); bubble(who, 'رجعت مكتبي'); say(who.label + ' رجع يقعد على مكتبه.'); return; }
+  if (vWalk) { wander(who); bubble(who, 'بتحرك'); say(who.label + ' بيتحرك في المكتب.'); return; }
+  if (vCome) { goTo(who, { x: 0, z: 7.2 }, () => play(who, 'Idle')); bubble(who, 'جاي'); say(who.label + ' جاي عليك.'); return; }
+  bubble(who, 'أيوه؟');
+  say(who.label + ': مفيش بيانات شغل حقيقية متصلة بيا هنا، فده رد تجريبي.');
+}
+document.getElementById('send').onclick = () => { const t = document.getElementById('in').value.trim(); if (t) { command(t); document.getElementById('in').value = ''; } };
+document.getElementById('in').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('send').click(); });
+document.getElementById('meet').onclick = () => command('اجتماع');
+document.getElementById('mic').onclick = () => { say('المايك محتاج HTTPS وSafari على iPhone. اكتب دلوقتي والكتابة شغالة.'); };
+
+/* tap pick */
+const ray = new THREE.Raycaster(); const ptr = new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown', e => {
+  ptr.x = (e.clientX / innerWidth) * 2 - 1; ptr.y = -(e.clientY / innerHeight) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(agents.map(a => a.root), true)[0];
+  if (!hit) return;
+  let o = hit.object; while (o && !agents.find(a => a.root === o)) o = o.parent;
+  const a = agents.find(x => x.root === o); if (!a) return;
+  addressed = a; agents.forEach(x => x.el.classList.toggle('on', x === a));
+  bubble(a, 'أيوه؟'); say('بتكلم: ' + a.label);
+});
+
+/* loop */
+const clock = new THREE.Clock();
+let paused = false;
+function stepWorld(dt) {
+  tickWalk(dt);
+  agents.forEach(a => a.mixer.update(dt));
+  camera.position.lerp(camTarget.pos, Math.min(1, dt * 4.8));
+  camera.lookAt(camTarget.look);
+  layoutLabels();
+  renderer.render(scene, camera);
+}
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (!paused) stepWorld(dt);
+  requestAnimationFrame(loop);
+}
+setZone('all');
+loop();
+
+/* demo hooks for testing */
+window.__demo = {
+  agents, standUp, sitDown, wander, goTo, command, setZone,
+  walkAll() { agents.forEach((a, i) => setTimeout(() => wander(a), i * 250)); },
+  meetAll() { agents.slice(0, 6).forEach((a, i) => toMeeting(a, i)); },
+  /* one character walks a long path past the camera, then goes to its desk and sits */
+  walkThenSit(i = 2, spot = { x: 1.6, z: 8.4 }) {
+    const a = agents[i];
+    clearTimeout(a.timer);
+    goTo(a, spot, () => { a.timer = setTimeout(() => sitDown(a), 700); });
+    return a.label;
+  },
+  proto: () => proto,
+  pause(v = true) { paused = !!v; clock.getDelta(); return paused; },
+  step(dt = 0.05) { stepWorld(dt); return true; },
+  place(i, x, z, rotY = 0) { const a = agents[i]; clearTimeout(a.timer); a.path = []; a.state = 'idle'; a.root.position.set(x, 0, z); a.root.rotation.y = rotY; play(a, 'Idle', 0); return a.label; },
+  state() { return agents.map(a => ({ l: a.label, m: a.model, s: a.state, y: Math.round(a.root.position.y * 100) / 100, p: [Math.round(a.root.position.x * 10) / 10, Math.round(a.root.position.z * 10) / 10] })); }
+};
+window.__ready = true;
+</script>
+</body>
+</html>
