@@ -65,8 +65,8 @@ if (heroVisual) {
 const contactForm = document.querySelector('#contact-form');
 const contactNote = document.querySelector('#form-note');
 
-const CONTACT_ENDPOINT = 'https://formsubmit.co/ajax/ab802e5b789588ef1e24e1f9cb326121';
-const CONTACT_EMAIL = 'sayed.mohsenpp@gmail.com';
+const CONTACT_ENDPOINT = 'https://formspree.io/f/xzegvovw';
+const CONTACT_EMAIL = 'bennulagency@gmail.com';
 const CONTACT_NOTE_DEFAULT = 'بياناتك تُرسل مباشرة لفريق بينو عبر اتصال آمن.';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const CONTACT_TIMEOUT_MS = 15000;
@@ -131,8 +131,8 @@ if (contactForm && contactNote) {
       } catch (parseError) {
         result = null;
       }
-      if (!response.ok || !result || String(result.success) !== 'true') {
-        throw new Error('formsubmit status ' + response.status);
+      if (!response.ok || !result || (result.ok !== true && String(result.success) !== 'true')) {
+        throw new Error('contact endpoint status ' + response.status);
       }
       return true;
     } finally {
@@ -180,7 +180,6 @@ if (contactForm && contactNote) {
       _replyto: values.email,
       _subject: 'طلب جديد من موقع بينو - ' + values.name,
       _template: 'table',
-      _captcha: 'false',
     };
 
     if (contactSubmit) contactSubmit.disabled = true;
